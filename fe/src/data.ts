@@ -1,0 +1,275 @@
+export type Book = {
+  id: string;
+  title: string;
+  publisher: string;
+  year: number;
+  edition: number;
+  description: string;
+  categoryName: string;
+  coverUrl: string;
+  totalCopies: number;
+  availableCopies: number;
+};
+
+export const mockBooks: Book[] = [
+  {
+    id: "b101",
+    title: "Designing Data-Intensive Applications",
+    publisher: "O'Reilly Media",
+    year: 2017,
+    edition: 1,
+    description:
+      "An in-depth guide to the architecture and principles underlying reliable, scalable, and maintainable systems.",
+    categoryName: "cat-tech",
+    coverUrl: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c",
+    totalCopies: 10,
+    availableCopies: 4,
+  },
+  {
+    id: "b102",
+    title: "Clean Code",
+    publisher: "Prentice Hall",
+    year: 2008,
+    edition: 1,
+    description:
+      "A handbook of agile software craftsmanship packed with practical examples and refactoring techniques.",
+    categoryName: "cat-tech",
+    coverUrl: "https://images.unsplash.com/photo-1532012197267-da84d127e765",
+    totalCopies: 8,
+    availableCopies: 2,
+  },
+  {
+    id: "b103",
+    title: "The Pragmatic Programmer",
+    publisher: "Addison-Wesley",
+    year: 2019,
+    edition: 2,
+    description:
+      "Your journey to mastery: practical advice on software development, career growth, and code architecture.",
+    categoryName: "cat-tech",
+    coverUrl: "https://images.unsplash.com/photo-1512820790803-83ca734da794",
+    totalCopies: 6,
+    availableCopies: 1,
+  },
+  {
+    id: "b104",
+    title: "Refactoring: Improving the Design of Existing Code",
+    publisher: "Addison-Wesley",
+    year: 2018,
+    edition: 2,
+    description:
+      "A comprehensive catalog of refactorings and code smells to transform legacy code into clean architecture.",
+    categoryName: "cat-tech",
+    coverUrl: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e",
+    totalCopies: 5,
+    availableCopies: 5,
+  },
+  {
+    id: "b105",
+    title: "Dune",
+    publisher: "Chilton Books",
+    year: 1965,
+    edition: 1,
+    description:
+      "Set on the desert planet Arrakis, a masterwork of political intrigue, religion, and ecology.",
+    categoryName: "cat-sci-fi",
+    coverUrl: "https://images.unsplash.com/photo-1506880018603-83d5b814b5a6",
+    totalCopies: 12,
+    availableCopies: 3,
+  },
+  {
+    id: "b106",
+    title: "Neuromancer",
+    publisher: "Ace Books",
+    year: 1984,
+    edition: 1,
+    description:
+      "The seminal cyberpunk novel following Case, a washed-up computer hacker hired for a mysterious heist.",
+    categoryName: "cat-sci-fi",
+    coverUrl: "https://images.unsplash.com/photo-1516979187457-637abb4f9353",
+    totalCopies: 4,
+    availableCopies: 0,
+  },
+  {
+    id: "b107",
+    title: "Foundation",
+    publisher: "Gnome Press",
+    year: 1951,
+    edition: 1,
+    description:
+      "Psychohistorian Hari Seldon foresees the fall of the Galactic Empire and creates a foundation to save civilization.",
+    categoryName: "cat-sci-fi",
+    coverUrl: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6",
+    totalCopies: 7,
+    availableCopies: 6,
+  },
+  {
+    id: "b108",
+    title: "Sapiens: A Brief History of Humankind",
+    publisher: "Harper",
+    year: 2015,
+    edition: 1,
+    description:
+      "A narrative tracing how biology and history have defined us and enhanced our understanding of humanity.",
+    categoryName: "cat-history",
+    coverUrl: "https://images.unsplash.com/photo-1457369804613-52c61a468e7d",
+    totalCopies: 15,
+    availableCopies: 9,
+  },
+  {
+    id: "b109",
+    title: "Atomic Habits",
+    publisher: "Avery",
+    year: 2018,
+    edition: 1,
+    description:
+      "An easy and proven framework for improving your life through tiny daily behavior changes.",
+    categoryName: "cat-self-help",
+    coverUrl: "https://images.unsplash.com/photo-1544947950-fa07a98d237f",
+    totalCopies: 20,
+    availableCopies: 11,
+  },
+  {
+    id: "b110",
+    title: "Deep Work",
+    publisher: "Grand Central Publishing",
+    year: 2016,
+    edition: 1,
+    description:
+      "Rules for focused success in a distracted world, prioritizing cognitive load for maximum performance.",
+    categoryName: "cat-self-help",
+    coverUrl: "https://images.unsplash.com/photo-1495446815901-a7297e633e8d",
+    totalCopies: 9,
+    availableCopies: 2,
+  },
+  {
+    id: "b111",
+    title: "The Hobbit",
+    publisher: "George Allen & Unwin",
+    year: 1937,
+    edition: 1,
+    description:
+      "Bilbo Baggins leaves his peaceful life in the Shire to embark on a quest to reclaim the Lonely Mountain.",
+    categoryName: "cat-fantasy",
+    coverUrl: "https://images.unsplash.com/photo-1518770660439-4636190af475",
+    totalCopies: 14,
+    availableCopies: 8,
+  },
+  {
+    id: "b112",
+    title: "The Name of the Wind",
+    publisher: "DAW Books",
+    year: 2007,
+    edition: 1,
+    description:
+      "The tale of Kvothe, a magically gifted young man who grows to become a notorious wizard.",
+    categoryName: "cat-fantasy",
+    coverUrl: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f",
+    totalCopies: 5,
+    availableCopies: 2,
+  },
+  {
+    id: "b113",
+    title: "Structure and Interpretation of Computer Programs",
+    publisher: "MIT Press",
+    year: 1996,
+    edition: 2,
+    description:
+      "A foundational text on computer science principles using Scheme to demonstrate abstraction and programming paradigms.",
+    categoryName: "cat-tech",
+    coverUrl: "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5",
+    totalCopies: 3,
+    availableCopies: 1,
+  },
+  {
+    id: "b114",
+    title: "1984",
+    publisher: "Secker & Warburg",
+    year: 1949,
+    edition: 1,
+    description:
+      "A dystopian novel exploring total government surveillance, propaganda, and thought control under Big Brother.",
+    categoryName: "cat-fiction",
+    coverUrl: "https://images.unsplash.com/photo-1531988042231-d39a9cc12a9a",
+    totalCopies: 11,
+    availableCopies: 7,
+  },
+  {
+    id: "b115",
+    title: "To Kill a Mockingbird",
+    publisher: "J. B. Lippincott & Co.",
+    year: 1960,
+    edition: 1,
+    description:
+      "A novel about growth, racial injustice, and compassion in the American South seen through young Scout's eyes.",
+    categoryName: "cat-fiction",
+    coverUrl: "https://images.unsplash.com/photo-1476275466078-4007374efbbe",
+    totalCopies: 10,
+    availableCopies: 5,
+  },
+  {
+    id: "b116",
+    title: "Thinking, Fast and Slow",
+    publisher: "Farrar, Straus and Giroux",
+    year: 2011,
+    edition: 1,
+    description:
+      "An investigation into two modes of thought: fast, intuitive thinking vs. slow, deliberate logical reasoning.",
+    categoryName: "cat-psychology",
+    coverUrl: "https://images.unsplash.com/photo-1507842217343-583bb7270b66",
+    totalCopies: 8,
+    availableCopies: 3,
+  },
+  {
+    id: "b117",
+    title: "JavaScript: The Good Parts",
+    publisher: "O'Reilly Media",
+    year: 2008,
+    edition: 1,
+    description:
+      "Uncovers the elegant, highly expressive features of JavaScript while avoiding its bad features.",
+    categoryName: "cat-tech",
+    coverUrl: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97",
+    totalCopies: 6,
+    availableCopies: 6,
+  },
+  {
+    id: "b118",
+    title: "The Psychology of Money",
+    publisher: "Harriman House",
+    year: 2020,
+    edition: 1,
+    description:
+      "Timeless lessons on wealth, greed, and happiness exploring how people think about financial decisions.",
+    categoryName: "cat-finance",
+    coverUrl: "https://images.unsplash.com/photo-1559526324-4b87b5e36e44",
+    totalCopies: 12,
+    availableCopies: 10,
+  },
+  {
+    id: "b119",
+    title: "Zero to One",
+    publisher: "Crown Business",
+    year: 2014,
+    edition: 1,
+    description:
+      "Notes on startups, building the future, and how to create breakthrough innovations rather than incremental copies.",
+    categoryName: "cat-business",
+    coverUrl: "https://images.unsplash.com/photo-1519389950473-47ba0277781c",
+    totalCopies: 7,
+    availableCopies: 2,
+  },
+  {
+    id: "b120",
+    title: "Good to Great",
+    publisher: "HarperBusiness",
+    year: 2001,
+    edition: 1,
+    description:
+      "A study on why some companies make the leap to long-term greatness while others fail to sustain success.",
+    categoryName: "cat-business",
+    coverUrl: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab",
+    totalCopies: 5,
+    availableCopies: 0,
+  },
+];

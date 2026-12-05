@@ -1,13 +1,26 @@
 //  @ts-check
 
-import { tanstackConfig } from '@tanstack/eslint-config'
+import js from "@eslint/js";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+import { defineConfig } from "eslint/config";
 
-export default [
-  ...tanstackConfig,
+export default defineConfig([
   {
-    rules: {},
+    ignores: ["**/dist", "**/node_modules", "**/.routeTree.gen.ts"],
   },
   {
-    ignores: ['eslint.config.js', 'prettier.config.js'],
+    files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
+    plugins: { js },
+    extends: ["js/recommended"],
+    languageOptions: { globals: globals.browser },
   },
-]
+  tseslint.configs.recommended,
+  {
+    rules: {
+      "react/react-in-jsx-scope": "off",
+      "react/jsx-uses-react": "off",
+    },
+  },
+]);
+

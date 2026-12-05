@@ -25,7 +25,9 @@ function RouteComponent() {
             />
           </div>
         </header>
-        <Outlet />
+        <div className="@container/main px-8 transition-all duration-250 xl:px-4">
+          <Outlet />
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )

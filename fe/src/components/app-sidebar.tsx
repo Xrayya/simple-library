@@ -1,15 +1,5 @@
-'use client'
-
-import {
-  BookOpen,
-  Bot,
-  GalleryVerticalEnd,
-  Settings2,
-  SquareTerminal,
-} from 'lucide-react'
-import * as React from 'react'
-
-import { NavUser } from '@/components/nav-user'
+import { Route as homeRoute } from "#/routes/_auth/index";
+import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -20,37 +10,36 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-} from '@/components/ui/sidebar'
+} from "@/components/ui/sidebar";
+import { useNavigate } from "@tanstack/react-router";
+import { GalleryVerticalEnd, Home, type LucideIcon } from "lucide-react";
+import type { MouseEventHandler } from "react";
 
-// This is sample data.
-const data = {
-  user: {
-    name: 'shadcn',
-    email: 'm@example.com',
-    avatar: '/avatars/shadcn.jpg',
-  },
-  navMain: [
-    {
-      title: 'Playground',
-      icon: SquareTerminal,
-      isActive: true,
-    },
-    {
-      title: 'Models',
-      icon: Bot,
-    },
-    {
-      title: 'Documentation',
-      icon: BookOpen,
-    },
-    {
-      title: 'Settings',
-      icon: Settings2,
-    },
-  ],
-}
+type NavElement = {
+  title: string;
+  icon: LucideIcon;
+  onClick: MouseEventHandler<HTMLButtonElement>;
+};
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const navigate = useNavigate();
+
+  const userData = {
+    name: "shadcn",
+    email: "m@example.com",
+    avatar: "/avatars/shadcn.jpg",
+  };
+
+  const navMain: NavElement[] = [
+    {
+      title: "Home",
+      icon: Home,
+      onClick: () => {
+        navigate({ to: homeRoute.to });
+      },
+    },
+  ];
+
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -69,9 +58,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
-            {data.navMain.map((item, idx) => (
+            {navMain.map((item, idx) => (
               <SidebarMenuItem key={idx}>
-                <SidebarMenuButton tooltip={item.title}>
+                <SidebarMenuButton tooltip={item.title} onClick={item.onClick}>
                   {item.icon && <item.icon />}
                   <span>{item.title}</span>
                 </SidebarMenuButton>
@@ -81,9 +70,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser user={userData} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  )
+  );
 }

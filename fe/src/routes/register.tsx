@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "#/components/ui/card.tsx";
+import { Checkbox } from "#/components/ui/checkbox.tsx";
 import {
   Field,
   FieldDescription,
@@ -42,6 +43,7 @@ const registerSchema = z
     email: z.string().email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
     confirmPassword: z.string().min(1, "Please confirm your password"),
+    isAdmin: z.boolean().default(false),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
@@ -64,6 +66,7 @@ function RouteComponent() {
       username: string;
       email: string;
       password: string;
+      role: number;
     }) => {
       setErrorMessage(null);
       const response = await backend.auth.register.$post({
@@ -71,6 +74,7 @@ function RouteComponent() {
           username: registerInfo.username,
           email: registerInfo.email,
           password: registerInfo.password,
+          role: registerInfo.role,
         },
       });
 
@@ -110,6 +114,7 @@ function RouteComponent() {
       email: "",
       password: "",
       confirmPassword: "",
+      isAdmin: false,
     },
     validators: {
       onChange: registerSchema,
@@ -119,6 +124,7 @@ function RouteComponent() {
         username: value.username,
         email: value.email,
         password: value.password,
+        role: value.isAdmin ? 1 : 0,
       });
     },
   });
@@ -346,6 +352,27 @@ function RouteComponent() {
                                 </FieldError>
                               )}
                             </Field>
+                          )}
+                        </form.Field>
+
+                        <form.Field name="isAdmin">
+                          {(field) => (
+                            <div className="flex items-center space-x-2 pt-1 pb-1">
+                              <Checkbox
+                                id="is-admin-checkbox"
+                                checked={field.state.value}
+                                onCheckedChange={(checked) =>
+                                  field.handleChange(Boolean(checked))
+                                }
+                                disabled={isSubmitting || register.isPending}
+                              />
+                              <FieldLabel
+                                htmlFor="is-admin-checkbox"
+                                className="cursor-pointer text-sm font-normal text-muted-foreground select-none"
+                              >
+                                Register as Librarian / Administrator
+                              </FieldLabel>
+                            </div>
                           )}
                         </form.Field>
 

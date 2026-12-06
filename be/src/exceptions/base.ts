@@ -22,3 +22,9 @@ export class NotFoundError extends BaseError {
   }
 }
 
+export class ConflictError extends BaseError {
+  constructor(message: string = "Resource already exists") {
+    super("ConflictError", message, 409);
+  }
+}
+

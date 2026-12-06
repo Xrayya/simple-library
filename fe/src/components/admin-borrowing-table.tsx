@@ -17,6 +17,8 @@ import {
 } from "#/components/ui/table.tsx";
 import { BorrowingStatus, type AdminBorrowing } from "#/data.ts";
 import { Link } from "@tanstack/react-router";
+import { Route as adminBookDetailRoute } from "#/routes/_auth/admin/books/$bookId.tsx";
+import { Route as adminUserDetailRoute } from "#/routes/_auth/admin/users/$userId.tsx";
 import {
   columnFilteringFeature,
   createFilteredRowModel,
@@ -213,7 +215,7 @@ export function AdminBorrowingTable({
           cell: (info) => (
             <div className="flex flex-col">
               <Link
-                to="/admin/books/$bookId"
+                to={adminBookDetailRoute.to}
                 params={{ bookId: info.row.original.bookId }}
                 className="font-medium text-foreground hover:underline"
                 onClick={(e) => e.stopPropagation()}
@@ -237,7 +239,7 @@ export function AdminBorrowingTable({
           cell: (info) => (
             <div className="flex flex-col">
               <Link
-                to="/admin/users/$userId"
+                to={adminUserDetailRoute.to}
                 params={{ userId: info.row.original.userId }}
                 className="font-medium text-foreground hover:underline"
                 onClick={(e) => e.stopPropagation()}

@@ -29,6 +29,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
 import { ArrowRight, Plus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
+import { Route as adminBookDetailRoute } from "#/routes/_auth/admin/books/$bookId.tsx";
 
 export const Route = createFileRoute("/_auth/admin/books/")({
   component: RouteComponent,
@@ -382,7 +383,7 @@ function RouteComponent() {
                   header: "Actions",
                   cell: (info) => (
                     <Link
-                      to="/admin/books/$bookId"
+                      to={adminBookDetailRoute.to}
                       params={{ bookId: info.row.original.id }}
                       className={cn(
                         buttonVariants({ variant: "outline", size: "sm" }),

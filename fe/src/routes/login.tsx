@@ -24,6 +24,8 @@ import {
 } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import { Route as homeRoute } from "#/routes/_auth/index.tsx";
+import { Route as registerRoute } from "#/routes/register.tsx";
 
 export const Route = createFileRoute("/login")({
   component: RouteComponent,
@@ -46,7 +48,7 @@ function RouteComponent() {
         usernameOrEmail: parsed.usernameOrEmail,
         password: parsed.password,
         redirect: false,
-        callbackUrl: "/",
+        callbackUrl: homeRoute.to,
       });
 
       if (res?.error) {
@@ -62,7 +64,7 @@ function RouteComponent() {
       });
 
       setTimeout(() => {
-        navigate({ to: "/" });
+        navigate({ to: homeRoute.to });
       }, 300);
     },
     onError: (err: Error) => {
@@ -85,7 +87,7 @@ function RouteComponent() {
   });
 
   const handleGoogleLoginClick = () => {
-    signIn("google", { callbackUrl: "/" });
+    signIn("google", { callbackUrl: homeRoute.to });
   };
 
   return (
@@ -232,7 +234,7 @@ function RouteComponent() {
                           <FieldDescription className="text-center mt-2">
                             <span>Don&apos;t have an account? </span>
                             <Link
-                              to="/register"
+                              to={registerRoute.to}
                               className="underline underline-offset-4 hover:text-primary font-medium"
                             >
                               Register

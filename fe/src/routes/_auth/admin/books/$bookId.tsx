@@ -59,6 +59,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
+import { Route as adminBorrowingsRoute } from "#/routes/_auth/admin/borrowings.tsx";
+import { Route as adminBooksRoute } from "#/routes/_auth/admin/books/index.tsx";
 
 export const Route = createFileRoute("/_auth/admin/books/$bookId")({
   component: RouteComponent,
@@ -345,7 +347,7 @@ function DeleteBookDialog({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["books"] });
       onOpenChange(false);
-      navigate({ to: "/admin/books" });
+      navigate({ to: adminBooksRoute.to });
     },
   });
 
@@ -456,7 +458,7 @@ function RouteComponent() {
     return (
       <div className="flex flex-col gap-4 p-8">
         <Link
-          to="/admin/books"
+          to={adminBooksRoute.to}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Back to Books Inventory
@@ -471,14 +473,14 @@ function RouteComponent() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link
-            to="/admin/books"
+            to={adminBooksRoute.to}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-4" /> Back to Books Inventory
           </Link>
           <span className="text-muted-foreground/40">•</span>
           <Link
-            to="/admin/borrowings"
+            to={adminBorrowingsRoute.to}
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
             Borrowings Overview

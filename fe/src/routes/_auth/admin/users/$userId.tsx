@@ -14,6 +14,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 import { ArrowLeft, Mail, Shield, User as UserIcon } from "lucide-react";
 import { useDeferredValue, useState } from "react";
+import { Route as adminBorrowingsRoute } from "#/routes/_auth/admin/borrowings.tsx";
 
 export const Route = createFileRoute("/_auth/admin/users/$userId")({
   component: RouteComponent,
@@ -81,7 +82,7 @@ function RouteComponent() {
     return (
       <div className="flex flex-col gap-4 p-8">
         <Link
-          to="/admin/borrowings"
+          to={adminBorrowingsRoute.to}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Back to Borrowings
@@ -102,7 +103,7 @@ function RouteComponent() {
     <div className="flex flex-col gap-8 p-8">
       <div>
         <Link
-          to="/admin/borrowings"
+          to={adminBorrowingsRoute.to}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Back to Borrowings

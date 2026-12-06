@@ -454,6 +454,7 @@ export type Borrowing = {
   borrowedDate?: string;
   dueDate?: string;
   returnedDate?: string;
+  renewalCount?: number;
 };
 
 // INFO: [Legacy Sandbox / Blueprint] In-memory mock borrowings array from early prototyping.
@@ -549,6 +550,7 @@ export type BorrowedBook = Book & {
   borrowedDate?: string;
   dueDate?: string;
   returnedDate?: string;
+  renewalCount?: number;
 };
 
 export function getUserBorrowedBooks(

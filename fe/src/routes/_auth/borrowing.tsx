@@ -120,6 +120,45 @@ function RouteComponent() {
     },
   });
 
+  const [renewingBorrowingId, setRenewingBorrowingId] = useState<string | null>(
+    null,
+  );
+
+  const renewMutation = useMutation({
+    mutationFn: async (borrowingId: string) => {
+      setRenewingBorrowingId(borrowingId);
+      const res = await backend.borrowings[":borrowingId"].renew.$post({
+        param: { borrowingId },
+      });
+
+      if (!res.ok) {
+        const payload = (await res.json()) as {
+          error?: { message?: string };
+        };
+        throw new Error(payload?.error?.message || "Failed to renew borrowing");
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      toast.add({
+        type: "success",
+        description: "Loan renewed successfully for +7 days",
+      });
+      setRenewingBorrowingId(null);
+      queryClient.invalidateQueries({ queryKey: ["borrowed-books"] });
+      queryClient.invalidateQueries({ queryKey: ["user-active-borrowings"] });
+      queryClient.invalidateQueries({ queryKey: ["books"] });
+    },
+    onError: (err: Error) => {
+      toast.add({
+        type: "error",
+        description: err.message || "Failed to renew borrowing",
+      });
+      setRenewingBorrowingId(null);
+    },
+  });
+
   const { data, isPending, isFetching, isPlaceholderData, error } = useQuery({
     ...userBorrowedBookListOptions(userId ?? "", {
       searchString: deferredFilter,
@@ -280,6 +319,91 @@ function RouteComponent() {
                         </AlertDialog>
                       );
                     }
+
+                    if (original.status === BorrowingStatus.Borrowed) {
+                      const isOverdue = original.dueDate
+                        ? new Date(original.dueDate) < new Date()
+                        : false;
+
+                      if (isOverdue) {
+                        return (
+                          <Badge variant="destructive" className="text-xs">
+                            Overdue
+                          </Badge>
+                        );
+                      }
+
+                      if ((original.renewalCount ?? 0) >= 1) {
+                        return (
+                          <Badge
+                            variant="outline"
+                            className="text-xs text-muted-foreground border-border/60"
+                          >
+                            Renewed (1/1)
+                          </Badge>
+                        );
+                      }
+
+                      const isRenewing =
+                        renewMutation.isPending &&
+                        renewingBorrowingId === original.borrowingId;
+                      const currentDueDate = original.dueDate
+                        ? new Date(original.dueDate)
+                        : new Date();
+                      const projectedDueDate = new Date(
+                        currentDueDate.getTime() + 7 * 24 * 60 * 60 * 1000,
+                      );
+                      const projectedDueDateStr = formatDate(
+                        projectedDueDate.toISOString(),
+                      );
+
+                      return (
+                        <AlertDialog>
+                          <AlertDialogTrigger
+                            render={
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 border-primary/30 text-primary hover:bg-primary/10 hover:text-primary"
+                                onClick={(e) => e.stopPropagation()}
+                                disabled={renewMutation.isPending}
+                              >
+                                {isRenewing ? "Renewing..." : "Renew (+7 days)"}
+                              </Button>
+                            }
+                          />
+                          <AlertDialogContent
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>
+                                Extend Loan Period
+                              </AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Extend your loan for &ldquo;{original.title}
+                                &rdquo; by 7 days. Your new due date will be{" "}
+                                <strong className="text-foreground">
+                                  {projectedDueDateStr}
+                                </strong>
+                                . Note that each loan may only be renewed once.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() =>
+                                  renewMutation.mutate(original.borrowingId)
+                                }
+                                disabled={renewMutation.isPending}
+                              >
+                                {isRenewing ? "Renewing..." : "Confirm Renewal"}
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      );
+                    }
+
                     return (
                       <span className="text-xs text-muted-foreground">—</span>
                     );

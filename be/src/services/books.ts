@@ -2,10 +2,11 @@ import { and, asc, count, desc, eq, gt, gte, ilike, lte, or, type SQL } from "dr
 import { db } from "../db/db";
 import { books, type BookEntity } from "../db/schema";
 import { NotFoundError } from "../exceptions/base";
-import type {
-  CreateBookInput,
-  GetBooksQuery,
-  UpdateBookInput,
+import {
+  createBookSchema,
+  type CreateBookInput,
+  type GetBooksQuery,
+  type UpdateBookInput,
 } from "../validation-schema/book";
 
 export async function getBooks(query?: GetBooksQuery): Promise<{
@@ -111,19 +112,19 @@ export async function getBookById(id: string): Promise<BookEntity> {
 }
 
 export async function createBook(input: CreateBookInput): Promise<BookEntity> {
-  const total = input.totalCopies ?? 1;
+  const data = createBookSchema.json.parse(input);
   const [created] = await db
     .insert(books)
     .values({
-      title: input.title,
-      publisher: input.publisher,
-      year: input.year,
-      edition: input.edition ?? 1,
-      description: input.description,
-      categoryName: input.categoryName,
-      coverUrl: input.coverUrl || null,
-      totalCopies: total,
-      availableCopies: total,
+      title: data.title,
+      publisher: data.publisher,
+      year: data.year,
+      edition: data.edition,
+      description: data.description,
+      categoryName: data.categoryName,
+      coverUrl: data.coverUrl || null,
+      totalCopies: data.totalCopies,
+      availableCopies: data.totalCopies,
     })
     .returning();
 
@@ -136,10 +137,14 @@ export async function updateBook(
 ): Promise<BookEntity> {
   const existing = await getBookById(id);
 
+  const targetTotal = input.totalCopies ?? existing.totalCopies;
   let newAvailable = input.availableCopies;
   if (input.totalCopies !== undefined && input.availableCopies === undefined) {
     const loanedCopies = existing.totalCopies - existing.availableCopies;
     newAvailable = Math.max(0, input.totalCopies - loanedCopies);
+  } else if (newAvailable !== undefined) {
+    newAvailable = Math.min(newAvailable, targetTotal);
+    newAvailable = Math.max(0, newAvailable);
   }
 
   const [updated] = await db

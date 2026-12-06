@@ -92,5 +92,5 @@ export const deleteBookSchema = new BaseRequestSchema({
 });
 
 export type GetBooksQuery = z.infer<typeof getBooksSchema.query>;
-export type CreateBookInput = z.infer<typeof createBookSchema.json>;
+export type CreateBookInput = z.input<typeof createBookSchema.json>;
 export type UpdateBookInput = z.infer<typeof updateBookSchema.json>;

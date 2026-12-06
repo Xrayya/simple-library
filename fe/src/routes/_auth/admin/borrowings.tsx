@@ -23,7 +23,21 @@ import { adminBorrowingListOptions } from "#/lib/query.ts";
 import { Input } from "@base-ui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { PaginationState, SortingState } from "@tanstack/react-table";
+import {
+  columnFilteringFeature,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  filterFn_includesString,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  rowSortingFeature,
+  tableFeatures,
+  useTable,
+  type ColumnDef,
+  type PaginationState,
+  type SortingState,
+} from "@tanstack/react-table";
 import {
   ArrowDown,
   ArrowUp,
@@ -33,10 +47,21 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 
 export const Route = createFileRoute("/_auth/admin/borrowings")({
   component: RouteComponent,
+});
+
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  globalFilteringFeature,
+  columnFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: { includesString: filterFn_includesString },
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
 });
 
 function StatusBadge({ status }: { status: BorrowingStatus }) {
@@ -101,7 +126,7 @@ function ActionButtons({
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-xs border-emerald-500/30 text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400"
+            className="h-7 border-emerald-500/30 text-xs text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400"
             disabled={isPending}
             onClick={() =>
               onUpdateStatus(borrowing.id, BorrowingStatus.ReadyToPickUp)
@@ -112,7 +137,7 @@ function ActionButtons({
           <Button
             size="sm"
             variant="outline"
-            className="h-7 text-xs border-red-500/30 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+            className="h-7 border-red-500/30 text-xs text-red-500 hover:bg-red-500/10 hover:text-red-400"
             disabled={isPending}
             onClick={() =>
               onUpdateStatus(borrowing.id, BorrowingStatus.Rejected)
@@ -196,29 +221,107 @@ function RouteComponent() {
     },
   });
 
-  const toggleSort = (columnId: string) => {
-    setSorting((current) => {
-      const existing = current.find((s) => s.id === columnId);
-      if (!existing) {
-        return [{ id: columnId, desc: false }];
-      }
-      if (!existing.desc) {
-        return [{ id: columnId, desc: true }];
-      }
-      return [];
-    });
-    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-  };
+  const columns: Array<ColumnDef<typeof features, AdminBorrowing>> = useMemo(
+    () => [
+      {
+        accessorKey: "bookTitle",
+        header: "Book",
+        cell: (info) => (
+          <div className="flex flex-col">
+            <span className="font-medium">{info.row.original.bookTitle}</span>
+            {info.row.original.bookPublisher && (
+              <span className="text-xs text-muted-foreground">
+                {info.row.original.bookPublisher}
+              </span>
+            )}
+          </div>
+        ),
+      },
+      {
+        accessorKey: "userName",
+        header: "Borrower",
+        cell: (info) => (
+          <div className="flex flex-col">
+            <Link
+              to="/admin/users"
+              className="font-medium text-foreground hover:underline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {info.row.original.userName}
+            </Link>
+            <span className="text-xs text-muted-foreground">
+              {info.row.original.userEmail}
+            </span>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "requestDate",
+        header: "Requested Date",
+      },
+      {
+        accessorKey: "dueDate",
+        header: "Due Date",
+        cell: (info) => {
+          const dueDate = info.row.original.dueDate;
+          if (!dueDate) {
+            return <span className="text-muted-foreground">-</span>;
+          }
+          const isOverdue =
+            info.row.original.status === BorrowingStatus.Overdue;
+          return (
+            <span className={isOverdue ? "font-medium text-rose-500" : ""}>
+              {dueDate}
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: (info) => <StatusBadge status={info.row.original.status} />,
+      },
+      {
+        id: "actions",
+        header: () => <div className="text-right">Actions</div>,
+        enableSorting: false,
+        cell: (info) => (
+          <div className="flex justify-end">
+            <ActionButtons
+              borrowing={info.row.original}
+              onUpdateStatus={(id, status) => mutation.mutate({ id, status })}
+              isPending={mutation.isPending}
+            />
+          </div>
+        ),
+      },
+    ],
+    [mutation],
+  );
 
-  const getSortIcon = (columnId: string) => {
-    const existing = sorting.find((s) => s.id === columnId);
-    if (!existing) return <ArrowUpDown className="ml-1 size-3.5" />;
-    return existing.desc ? (
-      <ArrowDown className="ml-1 size-3.5" />
-    ) : (
-      <ArrowUp className="ml-1 size-3.5" />
-    );
-  };
+  const table = useTable(
+    {
+      key: "admin-borrowings-table",
+      features,
+      columns,
+      data: data?.borrowings || [],
+      rowCount: data?.totalCount ?? 0,
+      state: { sorting, globalFilter, pagination },
+      onSortingChange: (updater) => {
+        setSorting(updater);
+        setPagination((previous) => ({ ...previous, pageIndex: 0 }));
+      },
+      onGlobalFilterChange: (updater) => {
+        setGlobalFilter(updater);
+        setPagination((previous) => ({ ...previous, pageIndex: 0 }));
+      },
+      onPaginationChange: setPagination,
+      manualFiltering: true,
+      manualSorting: true,
+      manualPagination: true,
+    },
+    (state) => state,
+  );
 
   if (isPending && !data) {
     return <div className="p-8">Loading borrowings...</div>;
@@ -227,10 +330,6 @@ function RouteComponent() {
   if (error) {
     return <div className="p-8">Error loading borrowings.</div>;
   }
-
-  const borrowings = data?.borrowings ?? [];
-  const totalCount = data?.totalCount ?? 0;
-  const pageCount = Math.ceil(totalCount / pagination.pageSize);
 
   return (
     <div className="flex flex-col gap-10 p-8">
@@ -263,131 +362,58 @@ function RouteComponent() {
             <div className="rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="-ml-3 h-8 text-xs font-semibold"
-                        onClick={() => toggleSort("bookTitle")}
-                      >
-                        Book
-                        {getSortIcon("bookTitle")}
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="-ml-3 h-8 text-xs font-semibold"
-                        onClick={() => toggleSort("userName")}
-                      >
-                        Borrower
-                        {getSortIcon("userName")}
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="-ml-3 h-8 text-xs font-semibold"
-                        onClick={() => toggleSort("requestDate")}
-                      >
-                        Requested Date
-                        {getSortIcon("requestDate")}
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="-ml-3 h-8 text-xs font-semibold"
-                        onClick={() => toggleSort("dueDate")}
-                      >
-                        Due Date
-                        {getSortIcon("dueDate")}
-                      </Button>
-                    </TableHead>
-                    <TableHead>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="-ml-3 h-8 text-xs font-semibold"
-                        onClick={() => toggleSort("status")}
-                      >
-                        Status
-                        {getSortIcon("status")}
-                      </Button>
-                    </TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => {
+                        const sorted = header.column.getIsSorted();
+                        const Icon =
+                          sorted === "asc"
+                            ? ArrowUp
+                            : sorted === "desc"
+                              ? ArrowDown
+                              : ArrowUpDown;
+
+                        return (
+                          <TableHead key={header.id}>
+                            {header.isPlaceholder ? null : header.column.getCanSort() ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="-ml-3 h-8 text-xs font-semibold data-[state=open]:bg-accent"
+                                onClick={header.column.getToggleSortingHandler()}
+                              >
+                                <table.FlexRender header={header} />
+                                <Icon className="ml-1 size-3.5" />
+                              </Button>
+                            ) : (
+                              <span className="text-xs font-semibold">
+                                <table.FlexRender header={header} />
+                              </span>
+                            )}
+                          </TableHead>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
                 </TableHeader>
                 <TableBody>
-                  {borrowings.length === 0 ? (
+                  {table.getRowModel().rows.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center">
+                      <TableCell
+                        colSpan={columns.length}
+                        className="h-24 text-center"
+                      >
                         No borrowings found.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    borrowings.map((borrowing) => (
-                      <TableRow key={borrowing.id}>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span className="font-medium">
-                              {borrowing.bookTitle}
-                            </span>
-                            {borrowing.bookPublisher && (
-                              <span className="text-xs text-muted-foreground">
-                                {borrowing.bookPublisher}
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <Link
-                              to="/admin/users"
-                              className="font-medium text-foreground hover:underline"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {borrowing.userName}
-                            </Link>
-                            <span className="text-xs text-muted-foreground">
-                              {borrowing.userEmail}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {borrowing.requestDate}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {borrowing.dueDate ? (
-                            <span
-                              className={
-                                borrowing.status === BorrowingStatus.Overdue
-                                  ? "font-medium text-rose-500"
-                                  : ""
-                              }
-                            >
-                              {borrowing.dueDate}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={borrowing.status} />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <ActionButtons
-                            borrowing={borrowing}
-                            onUpdateStatus={(id, status) =>
-                              mutation.mutate({ id, status })
-                            }
-                            isPending={mutation.isPending}
-                          />
-                        </TableCell>
+                    table.getRowModel().rows.map((row) => (
+                      <TableRow key={row.id}>
+                        {row.getAllCells().map((cell) => (
+                          <TableCell key={cell.id}>
+                            <table.FlexRender cell={cell} />
+                          </TableCell>
+                        ))}
                       </TableRow>
                     ))
                   )}
@@ -400,17 +426,13 @@ function RouteComponent() {
               <div className="flex items-center gap-2">
                 <p className="text-sm font-medium">Rows per page</p>
                 <Select
-                  value={`${pagination.pageSize}`}
-                  onValueChange={(value) =>
-                    setPagination((prev) => ({
-                      ...prev,
-                      pageIndex: 0,
-                      pageSize: Number(value),
-                    }))
-                  }
+                  value={`${table.state.pagination.pageSize}`}
+                  onValueChange={(value) => table.setPageSize(Number(value))}
                 >
                   <SelectTrigger size="sm" className="w-18">
-                    <SelectValue placeholder={`${pagination.pageSize}`} />
+                    <SelectValue
+                      placeholder={`${table.state.pagination.pageSize}`}
+                    />
                   </SelectTrigger>
                   <SelectContent side="top">
                     {[5, 10, 20, 50].map((pageSize) => (
@@ -423,7 +445,8 @@ function RouteComponent() {
               </div>
 
               <div className="flex w-28 items-center justify-center text-sm font-medium">
-                Page {pagination.pageIndex + 1} of {Math.max(1, pageCount)}
+                Page {table.state.pagination.pageIndex + 1} of{" "}
+                {Math.max(1, table.getPageCount())}
               </div>
 
               <div className="flex items-center gap-2">
@@ -431,10 +454,8 @@ function RouteComponent() {
                   variant="outline"
                   size="icon"
                   className="hidden size-8 lg:flex"
-                  onClick={() =>
-                    setPagination((prev) => ({ ...prev, pageIndex: 0 }))
-                  }
-                  disabled={pagination.pageIndex === 0}
+                  onClick={() => table.firstPage()}
+                  disabled={!table.getCanPreviousPage()}
                 >
                   <span className="sr-only">Go to first page</span>
                   <ChevronsLeft className="size-4" />
@@ -443,13 +464,8 @@ function RouteComponent() {
                   variant="outline"
                   size="icon"
                   className="size-8"
-                  onClick={() =>
-                    setPagination((prev) => ({
-                      ...prev,
-                      pageIndex: Math.max(0, prev.pageIndex - 1),
-                    }))
-                  }
-                  disabled={pagination.pageIndex === 0}
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
                 >
                   <span className="sr-only">Go to previous page</span>
                   <ChevronLeft className="size-4" />
@@ -458,13 +474,8 @@ function RouteComponent() {
                   variant="outline"
                   size="icon"
                   className="size-8"
-                  onClick={() =>
-                    setPagination((prev) => ({
-                      ...prev,
-                      pageIndex: prev.pageIndex + 1,
-                    }))
-                  }
-                  disabled={pagination.pageIndex >= pageCount - 1}
+                  onClick={() => table.nextPage()}
+                  disabled={!table.getCanNextPage()}
                 >
                   <span className="sr-only">Go to next page</span>
                   <ChevronRight className="size-4" />
@@ -473,13 +484,8 @@ function RouteComponent() {
                   variant="outline"
                   size="icon"
                   className="hidden size-8 lg:flex"
-                  onClick={() =>
-                    setPagination((prev) => ({
-                      ...prev,
-                      pageIndex: Math.max(0, pageCount - 1),
-                    }))
-                  }
-                  disabled={pagination.pageIndex >= pageCount - 1}
+                  onClick={() => table.lastPage()}
+                  disabled={!table.getCanLastPage()}
                 >
                   <span className="sr-only">Go to last page</span>
                   <ChevronsRight className="size-4" />

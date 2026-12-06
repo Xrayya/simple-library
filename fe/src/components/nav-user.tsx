@@ -1,4 +1,5 @@
 import { ChevronsUpDown, LogOut } from "lucide-react";
+import { signOut } from "@hono/auth-js/react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -70,7 +71,9 @@ export function NavUser({
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => signOut({ callbackUrl: "/login" })}
+              >
                 <LogOut />
                 Log out
               </DropdownMenuItem>

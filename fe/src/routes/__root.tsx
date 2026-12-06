@@ -4,6 +4,7 @@ import { Outlet, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import "../styles.css";
 import { SessionProvider } from "@hono/auth-js/react";
+import { Toaster } from "#/components/ui/toast.tsx";
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -17,6 +18,7 @@ function RootComponent() {
       <SessionProvider>
         <QueryClientProvider client={queryClient}>
           <Outlet />
+          <Toaster />
         </QueryClientProvider>
       </SessionProvider>
       <TanStackDevtools

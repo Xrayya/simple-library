@@ -1,12 +1,86 @@
 import { BookTable } from "#/components/book-table.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "#/components/ui/alert-dialog.tsx";
+import { Button } from "#/components/ui/button.tsx";
+import type { Book } from "#/data.ts";
 import { bookListOptions } from "#/lib/query.ts";
 import { Input } from "@base-ui/react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
 import { useState } from "react";
 
 export const Route = createFileRoute("/_auth/")({ component: RouteComponent });
+
+function ActionCell({
+  bookId,
+  bookTitle,
+}: {
+  bookId: Book["id"];
+  bookTitle: Book["title"];
+}) {
+  const mutation = useMutation({
+    mutationFn: async (bookId: string) => {
+      // const url = new URL(`/api/borrowing/${bookId}`, window.location.origin);
+
+      // const response = await authFetch(url, {
+      //   method: "POST",
+      // });
+
+      // if (!response.ok) {
+      //   const payload = await response.json();
+      //   throw new Error(
+      //     payload?.error?.message || "An error occurred while borrowing the book",
+      //     { cause: payload?.error?.name },
+      //   );
+      // }
+
+      // return await response.json();
+
+      console.log(`API request triggered for borrowing book ID: ${bookId}`);
+      return { message: "Mock success" };
+    },
+  });
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            Borrow
+          </Button>
+        }
+      />
+      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Confirm Borrowing</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to borrow &ldquo;{bookTitle}&rdquo;?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={() => mutation.mutate(bookId)}>
+            Confirm
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 function RouteComponent() {
   const [globalFilter, setGlobalFilter] = useState("");
@@ -55,6 +129,18 @@ function RouteComponent() {
             onPaginationChange={setPagination}
             sorting={sorting}
             onSortingChange={setSorting}
+            additionalColumn={[
+              {
+                id: "actions",
+                header: "Actions",
+                cell: (info) => (
+                  <ActionCell
+                    bookId={info.row.original.id}
+                    bookTitle={info.row.original.title}
+                  />
+                ),
+              },
+            ]}
           />
         </div>
       </section>

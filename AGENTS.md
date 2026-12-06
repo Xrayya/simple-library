@@ -13,6 +13,7 @@ This document outlines the project direction, technical stack, directory layout,
   - **Direct & Simple First**: Keep solutions strictly focused on what was requested. Avoid premature abstractions or unnecessary refactoring; implement the most direct solution first.
   - **Propose & Confirm First**: Proactive ideas, improvements, and recommended optional additions are welcomed, but **always propose and confirm them with the user before implementing**. Never silently bundle unrequested changes.
   - **Do Not Install Dependencies or UI Primitives Autonomously**: When new libraries or Shadcn UI components are needed, provide a curated list with recommendations to the user and let the user install them.
+  - **Do Not Commit Autonomously**: Never run `git commit` unless explicitly requested by the user.
   - **Rely on Shadcn UI over Custom CSS**: Prefer using official Shadcn UI primitives (`Card`, `Badge`, `Input`, `Skeleton`, `Select`, `Button`, `Collapsible`, etc.) rather than hand-rolling raw HTML elements with long manual Tailwind utility strings.
   - **Keep Pages Alive & Interactable**: Favor the simplest solution that keeps the page interactable over heavy architectural changes; never unmount interactive controls (like search inputs) during background queries or state transitions.
   - **Verification**: Verify every code change by running formatting, linting, and build commands (`cd fe && bun run format && bun run lint && bun run build`).

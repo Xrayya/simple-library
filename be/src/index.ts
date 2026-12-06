@@ -21,7 +21,7 @@ const app = new Hono()
 app.use(
   "*",
   cors({
-    origin: "http://localhost:3001",
+    origin: env.CLIENT_URL,
     credentials: true,
   }),
 );
@@ -130,11 +130,29 @@ app.use(
         return session;
       },
       redirect({ url, baseUrl }) {
-        // TODO: Fix this later
-        if (url.startsWith("http://localhost:3001")) return url;
-        if (url.startsWith("/")) return `${baseUrl}${url}`;
-        if (new URL(url).origin === baseUrl) return url;
-        return baseUrl;
+        const clientBase = env.CLIENT_URL;
+
+        if (url.startsWith("/")) {
+          return `${clientBase}${url}`;
+        }
+
+        try {
+          const parsedUrl = new URL(url);
+          const parsedClient = new URL(clientBase);
+
+          if (parsedUrl.origin === parsedClient.origin) {
+            return url;
+          }
+
+          const parsedBase = new URL(baseUrl);
+          if (parsedUrl.origin === parsedBase.origin) {
+            return `${clientBase}${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
+          }
+        } catch {
+          // If URL parsing fails, fall back to clientBase
+        }
+
+        return clientBase;
       },
     },
   })),

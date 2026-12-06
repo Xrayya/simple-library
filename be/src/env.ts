@@ -6,6 +6,7 @@ const envSchema = z.object({
   AUTH_GOOGLE_SECRET: z.string(),
   AUTH_REDIRECT_PROXY_URL: z.url().optional(),
   DATABASE_URL: z.url().startsWith("postgresql://"),
+  CLIENT_URL: z.url().default("http://localhost:3001"),
 });
 
 export const env = envSchema.parse(process.env);

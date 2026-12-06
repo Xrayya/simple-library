@@ -1,9 +1,9 @@
-import { signIn } from "@hono/auth-js/react";
+import { signIn, useSession } from "@hono/auth-js/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -23,6 +23,7 @@ import {
   FieldSet,
 } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
+import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { Route as homeRoute } from "#/routes/_auth/index.tsx";
 import { Route as registerRoute } from "#/routes/register.tsx";
@@ -38,7 +39,14 @@ const loginSchema = z.object({
 
 function RouteComponent() {
   const navigate = useNavigate();
+  const { status } = useSession();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      navigate({ to: homeRoute.to, replace: true });
+    }
+  }, [status, navigate]);
 
   const login = useMutation({
     mutationFn: async (loginInfo: z.infer<typeof loginSchema>) => {
@@ -89,6 +97,17 @@ function RouteComponent() {
   const handleGoogleLoginClick = () => {
     signIn("google", { callbackUrl: homeRoute.to });
   };
+
+  if (status === "loading" || status === "authenticated") {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Skeleton className="h-10 w-10 rounded-full" />
+          <Skeleton className="h-4 w-32" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">

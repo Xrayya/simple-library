@@ -16,7 +16,10 @@ This document outlines the project direction, technical stack, directory layout,
   - **Do Not Commit Autonomously**: Never run `git commit` unless explicitly requested by the user.
   - **Rely on Shadcn UI over Custom CSS**: Prefer using official Shadcn UI primitives (`Card`, `Badge`, `Input`, `Skeleton`, `Select`, `Button`, `Collapsible`, etc.) rather than hand-rolling raw HTML elements with long manual Tailwind utility strings.
   - **Keep Pages Alive & Interactable**: Favor the simplest solution that keeps the page interactable over heavy architectural changes; never unmount interactive controls (like search inputs) during background queries or state transitions.
-  - **Verification**: Verify every code change by running formatting, linting, and build commands (`cd fe && bun run format && bun run lint && bun run build`).
+  - **Tag Non-Immediate / Blueprint Code with `// INFO:`**: Distinguish live, immediately-used code from fallbacks, legacy prototypes, or speculative templates. Always tag any preserved blueprint or fallback logic with `// INFO: [Just in case / Blueprint]` or `// INFO: [Legacy Sandbox / Blueprint]` so that contributors know it is not actively relied upon in runtime flows.
+  - **Verification**: Verify every code change across both sides before completing tasks:
+    - Frontend: `cd fe && bun run format && bun run lint && bun run build`
+    - Backend: `cd be && bun test && bunx tsc --noEmit`
 
 ---
 
@@ -79,6 +82,7 @@ simple-library/
 │               └── admin/
 │                   ├── borrowings.tsx     # Admin borrowing approval and status management
 │                   ├── users/
+│                   │   ├── index.tsx      # Admin users directory & active loan counts
 │                   │   └── $userId.tsx    # Admin user profile and user borrowing history
 │                   └── books/
 │                       ├── index.tsx      # Admin book management & inventory table
@@ -87,18 +91,21 @@ simple-library/
     ├── package.json
     ├── tsconfig.json
     ├── drizzle.config.ts      # Drizzle kit configuration for PostgreSQL
+    ├── tests/                 # Integration and service test suites (bun:test)
+    │   ├── routes/            # Route integration tests (books, borrowings, users, auth)
+    │   └── services/          # Service unit tests (books, borrowings)
     └── src/
         ├── index.ts           # Hono app entrypoint, middleware, route mounting, AppType export
         ├── env.ts             # Backend runtime environment validation (process.env)
         ├── db/
-        │   ├── schema.ts      # Drizzle schema (users, accounts, books, etc.)
+        │   ├── schema.ts      # Drizzle schema (users, accounts, books, borrowings, etc.)
         │   ├── db.ts          # Postgres connection & Drizzle instance
         │   └── seed.ts        # Database seeder script
-        ├── routes/            # Route modules (books.ts, auth.ts)
-        ├── services/          # Business logic and database operations (books.ts)
-        ├── validation-schema/ # Zod request schemas (book.ts, base.ts)
-        ├── middlewares/       # Request validation middlewares (validateQueryRequest, validateJsonRequest)
-        └── exceptions/        # Custom error classes (BaseError, InvalidRequestError)
+        ├── routes/            # Route modules (books.ts, borrowings.ts, users.ts, auth.ts)
+        ├── services/          # Business logic (books.ts, borrowings.ts, users.ts)
+        ├── validation-schema/ # Zod request schemas (book.ts, borrowing.ts, user.ts, base.ts)
+        ├── middlewares/       # Request validation & auth middlewares (authGuard, adminGuard)
+        └── exceptions/        # Custom error classes (BaseError, NotFoundError, ConflictError, ForbiddenError)
 ```
 
 ---
@@ -172,15 +179,22 @@ simple-library/
 - Component library follows **Shadcn UI** conventions backed by `@base-ui/react` primitives.
 - Maximize the use of installed Shadcn UI components (`Card`, `Badge`, `Input`, `Skeleton`, `Select`, `Button`, etc.) rather than manually constructing complex CSS or raw utility `<span>`/`<div>` elements.
 - All interactive actions (e.g., borrow buttons, row clicks, links) must respect event propagation boundaries (`e.stopPropagation()`) when placed inside clickable table rows.
+- Destructive or state-changing patron actions (e.g., borrowing confirmation, request cancellation, loan renewal) should use official Shadcn UI `<AlertDialog>` primitives to avoid accidental state mutations.
 
 ### E. Backend & API Conventions
 
 - **Hono Route Chaining & RPC Typing**:
   - In `be/src/index.ts`, all route modules must be chained using `.route("/prefix", subRoute)` and exported as `export type AppType = typeof routes;`.
   - The frontend imports this type via `import type { AppType } from "#backend/index.ts"` to instantiate `hc<AppType>(...)`.
+- **Authentication Guards & User Context**:
+  - Protect authenticated member endpoints with `authGuard()`. It extracts the authenticated session from the Auth.js cookie token, verifies user status with the database, and attaches `c.set("currentUser", user)`. Unauthenticated calls throw `401 Unauthorized`.
+  - Protect administrative endpoints with `adminGuard()`. Verifies `c.get("currentUser").role === 1`, throwing `403 Forbidden` if the user is a standard patron.
+- **Custom Error Hierarchy**:
+  - Centralize API errors using `be/src/exceptions/base.ts`: `BaseError`, `InvalidRequestError` (400), `ForbiddenError` (403), `NotFoundError` (404), `ConflictError` (409). Hono's `app.onError` formats these into uniform `{ success: false, error: { message, status } }` responses.
 - **Validation Middleware Selection**:
   - Use `validateQueryRequest(schema)` for bodyless `GET` endpoints so callers only need to provide query params.
   - Use `validateJsonRequest(schema)` for endpoints accepting JSON bodies (`POST`, `PUT`, `PATCH`).
+  - Use `validateParamRequest(schema)` for endpoints parameterizing path IDs (e.g. `/:borrowingId/cancel`, `/:borrowingId/renew`).
   - Use `validateFormRequest(schema)` for multipart/form-data endpoints.
 - **Cross-Package Type Compatibility**:
   - Because `fe/` enforces `verbatimModuleSyntax`, all backend types re-exported or shared must use explicit `import type` and `export type` syntax in backend files.
@@ -224,6 +238,18 @@ simple-library/
     - Idempotency guard: attempting to return or reject an already returned or rejected borrowing must fail or prevent double-incrementing inventory.
   - **Single Active Loan Invariant**:
     - A user cannot request or borrow a book if they already have an active record (`Requested: 0`, `ReadyToPickUp: 1`, `Borrowed: 2`, `Overdue: 4`) for that same book.
+  - **Patron Request Cancellation (`Requested: 0 -> Rejected: 5`)**:
+    - Patrons can cancel their own pending requests.
+    - Cancellation sets `status = 5 (Rejected)` and atomically restores inventory (`availableCopies = LEAST(totalCopies, availableCopies + 1)`).
+    - Non-requested states cannot be cancelled (`ConflictError`).
+  - **Loan Extension / 1-Click Renewal**:
+    - Active loans (`Borrowed: 2`) can be extended by **+7 days** from the existing `dueDate`.
+    - **Renewal Cap**: Patrons are limited to **1 renewal per loan** (`renewalCount < 1`) to prevent indefinite book hoarding; admins have override permissions.
+    - **Overdue Guard**: Overdue loans (`status = 4` or `dueDate < now`) cannot be self-renewed.
+    - **Inventory Neutral**: Renewals never modify `availableCopies` since the physical book is already checked out.
+  - **Patron Borrowing Constraints**:
+    - Maximum 5 active loans per patron (`MAX_ACTIVE_LOANS_PER_USER = 5`).
+    - Patrons with any overdue book cannot request or borrow new books until overdue items are returned.
   - **Date Calculations**:
     - Transitions to `Borrowed (2)` must set `borrowedDate` to current timestamp and `dueDate` to `borrowedDate + 7 days`.
     - Transitions to `Returned (3)` must set `returnedDate` to current timestamp.

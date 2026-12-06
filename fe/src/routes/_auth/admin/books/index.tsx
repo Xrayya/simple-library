@@ -1,5 +1,6 @@
 import { BookTable } from "#/components/book-table.tsx";
-import { Button } from "#/components/ui/button.tsx";
+import { Button, buttonVariants } from "#/components/ui/button.tsx";
+import { cn } from "#/lib/utils.ts";
 import {
   Dialog,
   DialogContent,
@@ -364,20 +365,17 @@ function RouteComponent() {
                   id: "actions",
                   header: "Actions",
                   cell: (info) => (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      render={
-                        <Link
-                          to="/admin/books/$bookId"
-                          params={{ bookId: info.row.original.id }}
-                        />
-                      }
-                      className="flex items-center gap-1"
+                    <Link
+                      to="/admin/books/$bookId"
+                      params={{ bookId: info.row.original.id }}
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                        "flex items-center gap-1",
+                      )}
                     >
                       <span>Manage</span>
                       <ArrowRight className="size-3.5" />
-                    </Button>
+                    </Link>
                   ),
                 },
               ]}

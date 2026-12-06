@@ -1,5 +1,6 @@
 import { Route as adminBorrowingsRoute } from "#/routes/_auth/admin/borrowings.tsx";
 import { Route as adminBooksRoute } from "#/routes/_auth/admin/books/index.tsx";
+import { Route as adminUsersRoute } from "#/routes/_auth/admin/users/index.tsx";
 import { Route as borrowingRoute } from "#/routes/_auth/borrowing.tsx";
 import { Route as homeRoute } from "#/routes/_auth/index.tsx";
 import { NavUser } from "@/components/nav-user.tsx";
@@ -23,6 +24,7 @@ import {
   GalleryVerticalEnd,
   Home,
   ShieldCheck,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { MouseEventHandler } from "react";
@@ -68,6 +70,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             icon: ShieldCheck,
             onClick: () => {
               navigate({ to: adminBorrowingsRoute.to });
+            },
+          },
+          {
+            title: "Admin Users",
+            icon: Users,
+            onClick: () => {
+              navigate({ to: adminUsersRoute.to });
             },
           },
         ]

@@ -1,3 +1,4 @@
+import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Select,
@@ -58,39 +59,34 @@ export function StatusBadge({ status }: { status: BorrowingStatus }) {
   switch (status) {
     case BorrowingStatus.Requested:
       return (
-        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-500 ring-1 ring-amber-500/20 ring-inset">
+        <Badge variant="outline" className="border-amber-500/30 text-amber-500">
           Requested
-        </span>
+        </Badge>
       );
     case BorrowingStatus.ReadyToPickUp:
       return (
-        <span className="inline-flex items-center rounded-md bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500 ring-1 ring-blue-500/20 ring-inset">
+        <Badge variant="outline" className="border-blue-500/30 text-blue-500">
           Ready to Pick Up
-        </span>
+        </Badge>
       );
     case BorrowingStatus.Borrowed:
       return (
-        <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-500 ring-1 ring-emerald-500/20 ring-inset">
+        <Badge
+          variant="outline"
+          className="border-emerald-500/30 text-emerald-500"
+        >
           Borrowed
-        </span>
+        </Badge>
       );
     case BorrowingStatus.Returned:
-      return (
-        <span className="inline-flex items-center rounded-md bg-zinc-500/10 px-2 py-1 text-xs font-medium text-zinc-400 ring-1 ring-zinc-500/20 ring-inset">
-          Returned
-        </span>
-      );
+      return <Badge variant="secondary">Returned</Badge>;
     case BorrowingStatus.Overdue:
-      return (
-        <span className="inline-flex items-center rounded-md bg-rose-500/10 px-2 py-1 text-xs font-medium text-rose-500 ring-1 ring-rose-500/20 ring-inset">
-          Overdue
-        </span>
-      );
+      return <Badge variant="destructive">Overdue</Badge>;
     case BorrowingStatus.Rejected:
       return (
-        <span className="inline-flex items-center rounded-md bg-red-500/10 px-2 py-1 text-xs font-medium text-red-500 ring-1 ring-red-500/20 ring-inset">
+        <Badge variant="outline" className="border-red-500/30 text-red-500">
           Rejected
-        </span>
+        </Badge>
       );
     default:
       return <span className="text-xs text-muted-foreground">-</span>;

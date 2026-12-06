@@ -25,14 +25,15 @@ import {
   ChevronsRight,
 } from "lucide-react";
 import { Fragment, useState, type ComponentProps } from "react";
-import { Button } from "./ui/button";
+import { Badge } from "#/components/ui/badge.tsx";
+import { Button } from "#/components/ui/button.tsx";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./ui/select";
+} from "#/components/ui/select.tsx";
 import {
   Table,
   TableBody,
@@ -40,7 +41,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "./ui/table";
+} from "#/components/ui/table.tsx";
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -73,6 +74,11 @@ const columns: Array<ColumnDef<typeof features, Book>> = [
   {
     accessorKey: "categoryName",
     header: "Category",
+    cell: (info) => (
+      <Badge variant="secondary" className="font-normal">
+        {info.getValue() as string}
+      </Badge>
+    ),
   },
   {
     accessorKey: "year",

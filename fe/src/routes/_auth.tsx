@@ -1,15 +1,15 @@
-import { AppSidebar } from '#/components/app-sidebar.tsx'
+import { AppSidebar } from "#/components/app-sidebar.tsx";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-} from '#/components/ui/sidebar.tsx'
-import { Separator } from '@base-ui/react'
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+} from "#/components/ui/sidebar.tsx";
+import { Separator } from "#/components/ui/separator.tsx";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-export const Route = createFileRoute('/_auth')({
+export const Route = createFileRoute("/_auth")({
   component: RouteComponent,
-})
+});
 
 function RouteComponent() {
   return (
@@ -30,5 +30,5 @@ function RouteComponent() {
         </div>
       </SidebarInset>
     </SidebarProvider>
-  )
+  );
 }

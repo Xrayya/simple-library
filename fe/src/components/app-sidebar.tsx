@@ -1,6 +1,7 @@
-import { Route as homeRoute } from "#/routes/_auth/index";
-import { Route as borrowingRoute } from "#/routes/_auth/borrowing";
-import { NavUser } from "@/components/nav-user";
+import { Route as homeRoute } from "#/routes/_auth/index.tsx";
+import { Route as borrowingRoute } from "#/routes/_auth/borrowing.tsx";
+import { Route as adminBorrowingsRoute } from "#/routes/_auth/admin/borrowings.tsx";
+import { NavUser } from "@/components/nav-user.tsx";
 import {
   Sidebar,
   SidebarContent,
@@ -11,12 +12,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-} from "@/components/ui/sidebar";
+} from "@/components/ui/sidebar.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import {
   BookUp,
   GalleryVerticalEnd,
   Home,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import type { MouseEventHandler } from "react";
@@ -49,6 +51,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       icon: BookUp,
       onClick: () => {
         navigate({ to: borrowingRoute.to });
+      },
+    },
+    {
+      title: "Admin Borrowings",
+      icon: ShieldCheck,
+      onClick: () => {
+        navigate({ to: adminBorrowingsRoute.to });
       },
     },
   ];

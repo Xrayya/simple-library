@@ -1,10 +1,13 @@
 import { AdminBorrowingTable } from "#/components/admin-borrowing-table.tsx";
+import { Badge } from "#/components/ui/badge.tsx";
+import { Card, CardContent } from "#/components/ui/card.tsx";
+import { Input } from "#/components/ui/input.tsx";
+import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { BorrowingStatus, updateBorrowingStatus } from "#/data.ts";
 import {
   adminBookDetailOptions,
   adminBorrowingListOptions,
 } from "#/lib/query.ts";
-import { Input } from "@base-ui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
@@ -65,12 +68,19 @@ function RouteComponent() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-borrowings"] });
       queryClient.invalidateQueries({ queryKey: ["borrowed-books"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-book", bookId] });
     },
   });
 
   if (isBookPending && !book) {
-    return <div className="p-8">Loading book details...</div>;
+    return (
+      <div className="flex flex-col gap-6 p-8">
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-9 w-72" />
+        <Skeleton className="h-64 w-full rounded-md" />
+      </div>
+    );
   }
 
   if (!book) {
@@ -99,69 +109,76 @@ function RouteComponent() {
       </div>
 
       {/* Book Information Card */}
-      <section className="rounded-lg border bg-card p-6 shadow-xs">
-        <div className="flex flex-col gap-6 sm:flex-row">
-          {book.coverUrl ? (
-            <img
-              src={book.coverUrl}
-              alt={book.title}
-              className="h-48 w-32 shrink-0 rounded-md object-cover shadow-md"
-            />
-          ) : (
-            <div className="flex h-48 w-32 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-              <BookOpen className="size-10" />
-            </div>
-          )}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-col gap-6 sm:flex-row">
+            {book.coverUrl ? (
+              <img
+                src={book.coverUrl}
+                alt={book.title}
+                className="h-48 w-32 shrink-0 rounded-md object-cover shadow-md"
+              />
+            ) : (
+              <div className="flex h-48 w-32 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                <BookOpen className="size-10" />
+              </div>
+            )}
 
-          <div className="flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-bold tracking-tight">
-                  {book.title}
-                </h2>
-                <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
-                  <Tag className="size-3" />
-                  {book.categoryName}
-                </span>
+            <div className="flex flex-col justify-between space-y-4">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-2xl font-bold tracking-tight">
+                    {book.title}
+                  </h2>
+                  <Badge
+                    variant="secondary"
+                    className="flex items-center gap-1 text-xs"
+                  >
+                    <Tag className="size-3" />
+                    {book.categoryName}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Building2 className="size-3.5" />
+                    {book.publisher}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Calendar className="size-3.5" />
+                    {book.year}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Layers className="size-3.5" />
+                    Edition {book.edition}
+                  </span>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <Building2 className="size-3.5" />
-                  {book.publisher}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Calendar className="size-3.5" />
-                  {book.year}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Layers className="size-3.5" />
-                  Edition {book.edition}
-                </span>
-              </div>
-            </div>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {book.description}
+              </p>
 
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {book.description}
-            </p>
-
-            <div className="flex items-center gap-4 text-sm">
-              <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground">Available copies:</span>
-                <span className="font-semibold text-foreground">
-                  {book.availableCopies}
-                </span>
-                <span className="text-muted-foreground">
-                  / {book.totalCopies}
-                </span>
-              </div>
-              <div className="text-xs text-muted-foreground/60">
-                (Book ID: {book.id})
+              <div className="flex items-center gap-4 text-sm">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-muted-foreground">
+                    Available copies:
+                  </span>
+                  <span className="font-semibold text-foreground">
+                    {book.availableCopies}
+                  </span>
+                  <span className="text-muted-foreground">
+                    / {book.totalCopies}
+                  </span>
+                </div>
+                <div className="text-xs text-muted-foreground/60">
+                  (Book ID: {book.id})
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
       {/* Borrowing History */}
       <section className="space-y-4">
@@ -178,8 +195,8 @@ function RouteComponent() {
             setGlobalFilter(e.target.value);
             setPagination((prev) => ({ ...prev, pageIndex: 0 }));
           }}
-          placeholder="Search borrowers by name or email..."
-          className="max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          placeholder="Search book borrowing records..."
+          className="max-w-sm"
         />
 
         <div
@@ -190,9 +207,7 @@ function RouteComponent() {
           }
         >
           {isBorrowingsPending && !borrowingsData ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              Loading borrowing history...
-            </div>
+            <Skeleton className="h-64 w-full rounded-md" />
           ) : (
             <AdminBorrowingTable
               borrowings={borrowingsData?.borrowings}

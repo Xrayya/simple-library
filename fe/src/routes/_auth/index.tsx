@@ -28,6 +28,7 @@ import {
 } from "#/components/ui/collapsible.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
+import { Skeleton } from "#/components/ui/skeleton.tsx";
 import {
   Select,
   SelectContent,
@@ -233,11 +234,27 @@ function RouteComponent() {
 
   // Initial loading only
   if (isPending && !data) {
-    return <div className="p-8">Loading books...</div>;
+    return (
+      <div className="flex flex-col gap-6 p-8">
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-32" />
+          <Skeleton className="h-4 w-64" />
+        </div>
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-9 w-80" />
+          <Skeleton className="h-9 w-36" />
+        </div>
+        <Skeleton className="h-80 w-full rounded-md" />
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="p-8">Error occurred loading books...</div>;
+    return (
+      <div className="p-8 text-destructive">
+        Error occurred loading books...
+      </div>
+    );
   }
 
   return (

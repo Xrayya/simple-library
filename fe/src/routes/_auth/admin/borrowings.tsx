@@ -1,7 +1,8 @@
 import { AdminBorrowingTable } from "#/components/admin-borrowing-table.tsx";
+import { Input } from "#/components/ui/input.tsx";
+import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { BorrowingStatus, updateBorrowingStatus } from "#/data.ts";
 import { adminBorrowingListOptions } from "#/lib/query.ts";
-import { Input } from "@base-ui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
@@ -46,11 +47,22 @@ function RouteComponent() {
   });
 
   if (isPending && !data) {
-    return <div className="p-8">Loading borrowings...</div>;
+    return (
+      <div className="flex flex-col gap-6 p-8">
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-4 w-80" />
+        </div>
+        <Skeleton className="h-9 w-72" />
+        <Skeleton className="h-96 w-full rounded-md" />
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="p-8">Error loading borrowings.</div>;
+    return (
+      <div className="p-8 text-destructive">Error loading borrowings.</div>
+    );
   }
 
   return (
@@ -71,7 +83,7 @@ function RouteComponent() {
               setPagination((prev) => ({ ...prev, pageIndex: 0 }));
             }}
             placeholder="Search by book title or user..."
-            className="max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="max-w-sm"
           />
 
           <div

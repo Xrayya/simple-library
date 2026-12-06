@@ -1,10 +1,14 @@
 import { AdminBorrowingTable } from "#/components/admin-borrowing-table.tsx";
+import { Avatar, AvatarFallback } from "#/components/ui/avatar.tsx";
+import { Badge } from "#/components/ui/badge.tsx";
+import { Card, CardContent } from "#/components/ui/card.tsx";
+import { Input } from "#/components/ui/input.tsx";
+import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { BorrowingStatus, updateBorrowingStatus, UserRole } from "#/data.ts";
 import {
   adminBorrowingListOptions,
   adminUserDetailOptions,
 } from "#/lib/query.ts";
-import { Input } from "@base-ui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
@@ -62,7 +66,15 @@ function RouteComponent() {
   });
 
   if (isUserPending && !user) {
-    return <div className="p-8">Loading user details...</div>;
+    return (
+      <div className="flex flex-col gap-6 p-8">
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="h-28 w-full rounded-xl" />
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-9 w-72" />
+        <Skeleton className="h-64 w-full rounded-md" />
+      </div>
+    );
   }
 
   if (!user) {
@@ -79,6 +91,13 @@ function RouteComponent() {
     );
   }
 
+  const initials = user.name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <div className="flex flex-col gap-8 p-8">
       <div>
@@ -91,39 +110,36 @@ function RouteComponent() {
       </div>
 
       {/* User Information Card */}
-      <section className="rounded-lg border bg-card p-6 shadow-xs">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <UserIcon className="size-7" />
+      <Card>
+        <CardContent className="flex items-center gap-5 p-6">
+          <Avatar className="size-14 text-base font-semibold">
+            <AvatarFallback className="bg-primary/10 text-primary">
+              {initials || <UserIcon className="size-6" />}
+            </AvatarFallback>
+          </Avatar>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-xl font-semibold tracking-tight">
+                {user.name}
+              </h2>
+              <Badge
+                variant={user.role === UserRole.Admin ? "secondary" : "outline"}
+                className="flex items-center gap-1 text-xs"
+              >
+                <Shield className="size-3" />
+                {user.role === UserRole.Admin ? "Admin" : "Member"}
+              </Badge>
             </div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-xl font-semibold tracking-tight">
-                  {user.name}
-                </h2>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
-                    user.role === UserRole.Admin
-                      ? "bg-purple-500/10 text-purple-400 ring-purple-500/20"
-                      : "bg-blue-500/10 text-blue-400 ring-blue-500/20"
-                  }`}
-                >
-                  <Shield className="size-3" />
-                  {user.role === UserRole.Admin ? "Admin" : "Member"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Mail className="size-3.5" />
-                <span>{user.email}</span>
-                <span className="text-xs text-muted-foreground/60">
-                  (ID: {user.id})
-                </span>
-              </div>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Mail className="size-3.5" />
+              <span>{user.email}</span>
+              <span className="text-xs text-muted-foreground/60">
+                (ID: {user.id})
+              </span>
             </div>
           </div>
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
       {/* Borrowing History */}
       <section className="space-y-4">
@@ -141,7 +157,7 @@ function RouteComponent() {
             setPagination((prev) => ({ ...prev, pageIndex: 0 }));
           }}
           placeholder="Search borrowed books..."
-          className="max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="max-w-sm"
         />
 
         <div
@@ -152,9 +168,7 @@ function RouteComponent() {
           }
         >
           {isBorrowingsPending && !borrowingsData ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">
-              Loading borrowing history...
-            </div>
+            <Skeleton className="h-64 w-full rounded-md" />
           ) : (
             <AdminBorrowingTable
               borrowings={borrowingsData?.borrowings}

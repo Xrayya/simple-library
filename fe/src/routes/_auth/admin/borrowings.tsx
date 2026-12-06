@@ -1,7 +1,8 @@
 import { AdminBorrowingTable } from "#/components/admin-borrowing-table.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { BorrowingStatus, updateBorrowingStatus } from "#/data.ts";
+import { BorrowingStatus } from "#/data.ts";
+import { backend } from "#/lib/backend.ts";
 import { adminBorrowingListOptions } from "#/lib/query.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -38,7 +39,19 @@ function RouteComponent() {
       id: string;
       status: BorrowingStatus;
     }) => {
-      return updateBorrowingStatus(id, status);
+      const res = await backend.borrowings[":borrowingId"].status.$patch({
+        param: { borrowingId: id },
+        json: { status },
+      });
+      if (!res.ok) {
+        const err = (await res
+          .json()
+          .catch(() => ({ message: "Failed to update borrowing status" }))) as {
+          message?: string;
+        };
+        throw new Error(err.message || "Failed to update borrowing status");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-borrowings"] });

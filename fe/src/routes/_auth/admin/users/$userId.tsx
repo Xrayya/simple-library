@@ -4,7 +4,8 @@ import { Badge } from "#/components/ui/badge.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { BorrowingStatus, updateBorrowingStatus, UserRole } from "#/data.ts";
+import { BorrowingStatus, UserRole } from "#/data.ts";
+import { backend } from "#/lib/backend.ts";
 import {
   adminBorrowingListOptions,
   adminUserDetailOptions,
@@ -58,7 +59,19 @@ function RouteComponent() {
       id: string;
       status: BorrowingStatus;
     }) => {
-      return updateBorrowingStatus(id, status);
+      const res = await backend.borrowings[":borrowingId"].status.$patch({
+        param: { borrowingId: id },
+        json: { status },
+      });
+      if (!res.ok) {
+        const err = (await res
+          .json()
+          .catch(() => ({ message: "Failed to update borrowing status" }))) as {
+          message?: string;
+        };
+        throw new Error(err.message || "Failed to update borrowing status");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-borrowings"] });

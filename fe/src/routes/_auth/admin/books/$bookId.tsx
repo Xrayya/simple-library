@@ -34,8 +34,6 @@ import { Textarea } from "#/components/ui/textarea.tsx";
 import {
   bookCategories,
   BorrowingStatus,
-  canDeleteBook,
-  updateBorrowingStatus,
   type Book,
   type UpdateBookInput,
 } from "#/data.ts";
@@ -332,7 +330,13 @@ function DeleteBookDialog({
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const check = canDeleteBook(book.id);
+  const canDelete = book.availableCopies === book.totalCopies;
+  const check = {
+    canDelete,
+    reason: canDelete
+      ? undefined
+      : "Cannot delete book while there are active requests or borrowed copies.",
+  };
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -430,14 +434,26 @@ function RouteComponent() {
       id: string;
       status: BorrowingStatus;
     }) => {
-      return updateBorrowingStatus(id, status);
+      const res = await backend.borrowings[":borrowingId"].status.$patch({
+        param: { borrowingId: id },
+        json: { status },
+      });
+      if (!res.ok) {
+        const err = (await res
+          .json()
+          .catch(() => ({ message: "Failed to update borrowing status" }))) as {
+          message?: string;
+        };
+        throw new Error(err.message || "Failed to update borrowing status");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-borrowings"] });
       queryClient.invalidateQueries({ queryKey: ["borrowed-books"] });
       queryClient.invalidateQueries({ queryKey: ["books"] });
       queryClient.invalidateQueries({
-        queryKey: ["admin-book-detail", bookId],
+        queryKey: ["admin-book", bookId],
       });
     },
   });

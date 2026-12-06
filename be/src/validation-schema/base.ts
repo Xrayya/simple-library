@@ -1,4 +1,4 @@
-import { core, ZodObject, ZodRawShape } from "zod";
+import { core, ZodObject, type ZodRawShape } from "zod";
 
 export class BaseRequestSchema<
   TJson extends ZodRawShape = ZodRawShape,

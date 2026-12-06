@@ -65,3 +65,22 @@ export const authenticators = pgTable(
     },
   ],
 );
+
+export const books = pgTable("book", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  title: text("title").notNull(),
+  publisher: text("publisher").notNull(),
+  year: integer("year").notNull(),
+  edition: integer("edition").notNull().default(1),
+  description: text("description").notNull(),
+  categoryName: text("categoryName").notNull(),
+  coverUrl: text("coverUrl"),
+  totalCopies: integer("totalCopies").notNull().default(1),
+  availableCopies: integer("availableCopies").notNull().default(1),
+  createdAt: timestamp("createdAt", { mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
+});
+
+export type BookEntity = typeof books.$inferSelect;
+export type NewBookEntity = typeof books.$inferInsert;
+

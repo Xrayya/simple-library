@@ -161,3 +161,35 @@ export const validateFormRequest = <
     }),
   );
 };
+
+export const validateQueryRequest = <
+  TJson extends ZodRawShape = {},
+  TQuery extends ZodRawShape = {},
+  THeader extends ZodRawShape = {},
+  TParams extends ZodRawShape = {},
+  TCookie extends ZodRawShape = {},
+  TForm extends ZodRawShape = {},
+>(
+  schema: BaseRequestSchema<TJson, TQuery, THeader, TParams, TCookie, TForm>,
+) => {
+  return handlersFactory.createHandlers(
+    validator("query", (value, _) => {
+      const result = schema.query?.safeParse(value);
+      if (!result?.success) {
+        throw new InvalidRequestError(
+          "query parameter",
+          result?.error.issues.map(({ path, message, code }) => {
+            return {
+              property: path.join("."),
+              code,
+              message,
+            };
+          }),
+        );
+      }
+
+      return result?.data;
+    }),
+  );
+};
+

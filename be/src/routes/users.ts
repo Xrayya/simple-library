@@ -1,10 +1,24 @@
 import { Hono } from "hono";
 import { adminGuard } from "../middlewares/auth";
-import { validateParamRequest } from "../middlewares/validation";
-import { deleteUser, getUserById } from "../services/users";
-import { deleteUserSchema, getUserByIdSchema } from "../validation-schema/user";
+import { validateParamRequest, validateQueryRequest } from "../middlewares/validation";
+import { deleteUser, getUserById, getUsers } from "../services/users";
+import {
+  deleteUserSchema,
+  getUserByIdSchema,
+  getUsersSchema,
+} from "../validation-schema/user";
 
 export const userRoutes = new Hono()
+  .get(
+    "/",
+    adminGuard(),
+    ...validateQueryRequest(getUsersSchema),
+    async (c) => {
+      const query = c.req.valid("query");
+      const result = await getUsers(query);
+      return c.json(result);
+    },
+  )
   .get(
     "/:userId",
     adminGuard(),

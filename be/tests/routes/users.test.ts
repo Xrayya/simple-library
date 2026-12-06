@@ -118,4 +118,76 @@ describe("Users Routes Integration", () => {
       expect(getRes.status).toBe(404);
     });
   });
+
+  describe("GET /users", () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request("/users");
+      expect(res.status).toBe(401);
+    });
+
+    it("should reject standard user with 403 Forbidden", async () => {
+      const res = await app.request("/users", {
+        headers: { cookie: userCookie },
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("should return paginated list of users for admin", async () => {
+      const res = await app.request("/users?pageIndex=0&pageSize=100", {
+        headers: { cookie: adminCookie },
+      });
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as { users: any[]; totalCount: number };
+      expect(Array.isArray(data.users)).toBe(true);
+      expect(data.totalCount).toBeGreaterThanOrEqual(1);
+
+      const found = data.users.find((u) => u.id === testUser.id);
+      expect(found).toBeDefined();
+      expect(found.email).toBe(testUser.email);
+      expect(found.activeLoansCount).toBe(0);
+    });
+
+    it("should filter users by searchString and accurately reflect activeLoansCount", async () => {
+      // Create a book and loan for testUser
+      const book = await createTestBook();
+      createdBookIds.push(book.id);
+
+      const borrowRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          bookId: book.id,
+          userId: testUser.id,
+        }),
+      });
+      expect(borrowRes.status).toBe(201);
+      const borrowing = (await borrowRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      // Search by testUser email
+      const res = await app.request(`/users?searchString=${encodeURIComponent(testUser.email)}`, {
+        headers: { cookie: adminCookie },
+      });
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as { users: any[]; totalCount: number };
+      expect(data.users.length).toBeGreaterThanOrEqual(1);
+      const userItem = data.users.find((u) => u.id === testUser.id);
+      expect(userItem).toBeDefined();
+      expect(userItem.activeLoansCount).toBe(1);
+    });
+
+    it("should filter users by role", async () => {
+      const res = await app.request("/users?role=1", {
+        headers: { cookie: adminCookie },
+      });
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as { users: any[]; totalCount: number };
+      for (const u of data.users) {
+        expect(u.role).toBe(1);
+      }
+    });
+  });
 });

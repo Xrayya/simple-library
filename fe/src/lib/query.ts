@@ -1,6 +1,5 @@
 import {
   getAdminBorrowings,
-  getBookById,
   getUserActiveBorrowings,
   getUserBorrowedBooks,
   getUserById,
@@ -95,7 +94,20 @@ export function adminBookDetailOptions(bookId: string) {
   return queryOptions({
     queryKey: ["admin-book", bookId] as const,
     queryFn: async (): Promise<Book | undefined> => {
-      return getBookById(bookId);
+      const res = await backend.books[":bookId"].$get({
+        param: { bookId },
+      });
+      if (res.status === 404) {
+        return undefined;
+      }
+      if (!res.ok) {
+        throw new Error("Failed to fetch book details");
+      }
+      const data = await res.json();
+      return {
+        ...data,
+        coverUrl: data.coverUrl ?? "",
+      };
     },
   });
 }

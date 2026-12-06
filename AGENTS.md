@@ -75,18 +75,23 @@ simple-library/
 │       │   └── ui/                        # Shadcn UI primitives (button, card, badge, skeleton, etc.)
 │       └── routes/            # File-based routes
 │           ├── __root.tsx     # Root route (QueryClientProvider, TanStack Devtools)
+│           ├── index.tsx      # Public introduction & library landing page (/)
+│           ├── login.tsx      # Patron and admin login (/login)
+│           ├── register.tsx   # Patron self-registration (/register)
 │           ├── _auth.tsx      # Authenticated layout with Sidebar & Inset
 │           └── _auth/
-│               ├── index.tsx              # Home / books table with TanStack Form advanced search
-│               ├── borrowing.tsx          # Member's active and historical borrowed books view
-│               └── admin/
-│                   ├── borrowings.tsx     # Admin borrowing approval and status management
-│                   ├── users/
-│                   │   ├── index.tsx      # Admin users directory & active loan counts
-│                   │   └── $userId.tsx    # Admin user profile and user borrowing history
-│                   └── books/
-│                       ├── index.tsx      # Admin book management & inventory table
-│                       └── $bookId.tsx    # Admin book details, edit/delete, & borrowing history
+│               └── dashboard/ # Authenticated management portal (/dashboard)
+│                   ├── index.tsx              # Patron catalog table & search (/dashboard)
+│                   ├── borrowing.tsx          # Member's active and historical borrowed books view (/dashboard/borrowing)
+│                   ├── admin.tsx              # Admin layout guard (redirects standard users)
+│                   └── admin/
+│                       ├── borrowings.tsx     # Admin borrowing approval and status management (/dashboard/admin/borrowings)
+│                       ├── users/
+│                       │   ├── index.tsx      # Admin users directory & active loan counts (/dashboard/admin/users)
+│                       │   └── $userId.tsx    # Admin user profile and user borrowing history (/dashboard/admin/users/:userId)
+│                       └── books/
+│                           ├── index.tsx      # Admin book management & inventory table (/dashboard/admin/books)
+│                           └── $bookId.tsx    # Admin book details, edit/delete, & borrowing history (/dashboard/admin/books/:bookId)
 └── be/                        # Backend Hono + Drizzle ORM application
     ├── package.json
     ├── tsconfig.json
@@ -207,24 +212,26 @@ simple-library/
   - Whenever specifying a navigation destination in any form—whether inside TanStack Router primitives (`<Link to={...}>`, `navigate({ to: ... })`) or non-TanStack consumers (such as Auth.js `signOut({ callbackUrl: ... })` or `signIn(..., { callbackUrl: ... })`):
   - **Always import `Route` from the target route file and alias it with a human-understandable name**:
     ```ts
+    import { Route as homeRoute } from "#/routes/index.tsx";
     import { Route as loginRoute } from "#/routes/login.tsx";
-    import { Route as homeRoute } from "#/routes/_auth/index.tsx";
-    import { Route as adminBookDetailRoute } from "#/routes/_auth/admin/books/$bookId.tsx";
+    import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
+    import { Route as adminBookDetailRoute } from "#/routes/_auth/dashboard/admin/books/$bookId.tsx";
     ```
   - **Always pass `routeAlias.to` instead of hardcoding route path strings**:
     ```tsx
     // Links
     <Link to={loginRoute.to}>Login</Link>
+    <Link to={dashboardRoute.to}>Dashboard</Link>
     <Link to={adminBookDetailRoute.to} params={{ bookId: book.id }}>Manage</Link>
 
     // Programmatic navigation
-    navigate({ to: homeRoute.to });
+    navigate({ to: dashboardRoute.to });
 
     // Non-TanStack consumers (e.g. Auth.js)
     signOut({ callbackUrl: loginRoute.to });
-    signIn("google", { callbackUrl: homeRoute.to });
+    signIn("google", { callbackUrl: dashboardRoute.to });
     ```
-  - **Never use hardcoded strings** like `to="/login"`, `to="/"`, or `to="/admin/books"` directly.
+  - **Never use hardcoded strings** like `to="/login"`, `to="/"`, `to="/dashboard"`, or `to="/dashboard/admin/books"` directly.
 
 ### G. Backend Testing Conventions (`be/`)
 

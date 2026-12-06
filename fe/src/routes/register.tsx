@@ -1,0 +1,363 @@
+import { signIn } from "@hono/auth-js/react";
+import { useForm } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { BookOpen, LoaderCircle } from "lucide-react";
+import { useState } from "react";
+import { z } from "zod";
+import { Button } from "#/components/ui/button.tsx";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "#/components/ui/card.tsx";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+  FieldSet,
+} from "#/components/ui/field.tsx";
+import { Input } from "#/components/ui/input.tsx";
+import { toast } from "#/components/ui/toast.tsx";
+import { backend } from "#/lib/backend.ts";
+
+export const Route = createFileRoute("/register")({
+  component: RouteComponent,
+});
+
+const registerSchema = z
+  .object({
+    username: z
+      .string()
+      .min(3, "Username must be at least 3 characters")
+      .max(50, "Username must not exceed 50 characters"),
+    email: z.string().email("Invalid email address"),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+function RouteComponent() {
+  const navigate = useNavigate();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const register = useMutation({
+    mutationFn: async (registerInfo: {
+      username: string;
+      email: string;
+      password: string;
+    }) => {
+      setErrorMessage(null);
+      const response = await backend.auth.register.$post({
+        json: {
+          username: registerInfo.username,
+          email: registerInfo.email,
+          password: registerInfo.password,
+        },
+      });
+
+      if (!response.ok) {
+        const payload = (await response.json()) as {
+          error?: { message?: string; name?: string };
+        };
+        throw new Error(
+          payload?.error?.message || "An error occurred during registration",
+        );
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      toast.add({
+        type: "success",
+        description: "Registered successfully! Please sign in.",
+      });
+
+      setTimeout(() => {
+        navigate({ to: "/login" });
+      }, 500);
+    },
+    onError: (err: Error) => {
+      setErrorMessage(err.message || "Registration failed");
+      toast.add({
+        type: "error",
+        description: err.message || "Registration failed",
+      });
+    },
+  });
+
+  const form = useForm({
+    defaultValues: {
+      username: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+    },
+    validators: {
+      onChange: registerSchema,
+    },
+    onSubmit: async ({ value }) => {
+      await register.mutateAsync({
+        username: value.username,
+        email: value.email,
+        password: value.password,
+      });
+    },
+  });
+
+  const handleGoogleRegisterClick = () => {
+    signIn("google", { callbackUrl: "/" });
+  };
+
+  return (
+    <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
+      <div className="flex w-full max-w-sm flex-col gap-6">
+        <div className="flex items-center gap-2 self-center font-semibold text-lg">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <BookOpen className="size-4" />
+          </div>
+          Simple Library
+        </div>
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader className="text-center">
+              <CardTitle className="text-xl">Create an account</CardTitle>
+              <CardDescription>
+                Join Simple Library to explore and borrow books
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  form.handleSubmit();
+                }}
+              >
+                <form.Subscribe
+                  selector={(state) => [state.canSubmit, state.isSubmitting]}
+                >
+                  {([canSubmit, isSubmitting]) => (
+                    <FieldSet>
+                      <FieldGroup>
+                        <Field>
+                          <Button
+                            variant="outline"
+                            type="button"
+                            disabled={isSubmitting || register.isPending}
+                            onClick={handleGoogleRegisterClick}
+                            className="w-full"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 24 24"
+                              className="size-4 mr-2"
+                            >
+                              <path
+                                d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"
+                                fill="currentColor"
+                              />
+                            </svg>
+                            Register with Google
+                          </Button>
+                        </Field>
+                        <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+                          Or Register with credentials
+                        </FieldSeparator>
+
+                        {errorMessage && (
+                          <FieldError>{errorMessage}</FieldError>
+                        )}
+
+                        <form.Field
+                          name="username"
+                          validators={{
+                            onChange: ({ value }) =>
+                              !value || value.length < 3
+                                ? "Username must be at least 3 characters"
+                                : undefined,
+                          }}
+                        >
+                          {(field) => (
+                            <Field>
+                              <FieldLabel htmlFor={field.name}>
+                                Username
+                              </FieldLabel>
+                              <Input
+                                type="text"
+                                id={field.name}
+                                name={field.name}
+                                disabled={isSubmitting || register.isPending}
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(e) =>
+                                  field.handleChange(e.target.value)
+                                }
+                                placeholder="johndoe"
+                                required
+                              />
+                              {field.state.meta.errors.length > 0 && (
+                                <FieldError>
+                                  {field.state.meta.errors.join(", ")}
+                                </FieldError>
+                              )}
+                            </Field>
+                          )}
+                        </form.Field>
+
+                        <form.Field
+                          name="email"
+                          validators={{
+                            onChange: ({ value }) =>
+                              !value || !value.includes("@")
+                                ? "Valid email address is required"
+                                : undefined,
+                          }}
+                        >
+                          {(field) => (
+                            <Field>
+                              <FieldLabel htmlFor={field.name}>
+                                Email
+                              </FieldLabel>
+                              <Input
+                                type="email"
+                                id={field.name}
+                                name={field.name}
+                                disabled={isSubmitting || register.isPending}
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(e) =>
+                                  field.handleChange(e.target.value)
+                                }
+                                placeholder="m@example.com"
+                                required
+                              />
+                              {field.state.meta.errors.length > 0 && (
+                                <FieldError>
+                                  {field.state.meta.errors.join(", ")}
+                                </FieldError>
+                              )}
+                            </Field>
+                          )}
+                        </form.Field>
+
+                        <form.Field
+                          name="password"
+                          validators={{
+                            onChange: ({ value }) =>
+                              !value || value.length < 6
+                                ? "Password must be at least 6 characters"
+                                : undefined,
+                          }}
+                        >
+                          {(field) => (
+                            <Field>
+                              <FieldLabel htmlFor={field.name}>
+                                Password
+                              </FieldLabel>
+                              <Input
+                                type="password"
+                                id={field.name}
+                                name={field.name}
+                                disabled={isSubmitting || register.isPending}
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(e) =>
+                                  field.handleChange(e.target.value)
+                                }
+                                placeholder="••••••••"
+                                required
+                              />
+                              {field.state.meta.errors.length > 0 && (
+                                <FieldError>
+                                  {field.state.meta.errors.join(", ")}
+                                </FieldError>
+                              )}
+                            </Field>
+                          )}
+                        </form.Field>
+
+                        <form.Field
+                          name="confirmPassword"
+                          validators={{
+                            onChangeListenTo: ["password"],
+                            onChange: ({ value, fieldApi }) => {
+                              if (!value) return "Please confirm password";
+                              if (
+                                value !==
+                                fieldApi.form.getFieldValue("password")
+                              ) {
+                                return "Passwords do not match";
+                              }
+                              return undefined;
+                            },
+                          }}
+                        >
+                          {(field) => (
+                            <Field>
+                              <FieldLabel htmlFor={field.name}>
+                                Confirm Password
+                              </FieldLabel>
+                              <Input
+                                type="password"
+                                id={field.name}
+                                name={field.name}
+                                disabled={isSubmitting || register.isPending}
+                                value={field.state.value}
+                                onBlur={field.handleBlur}
+                                onChange={(e) =>
+                                  field.handleChange(e.target.value)
+                                }
+                                placeholder="••••••••"
+                                required
+                              />
+                              {field.state.meta.errors.length > 0 && (
+                                <FieldError>
+                                  {field.state.meta.errors.join(", ")}
+                                </FieldError>
+                              )}
+                            </Field>
+                          )}
+                        </form.Field>
+
+                        <Field>
+                          <Button
+                            type="submit"
+                            disabled={!canSubmit || register.isPending}
+                            className="w-full"
+                          >
+                            {register.isPending ? (
+                              <LoaderCircle className="animate-spin size-4 mr-2" />
+                            ) : null}
+                            Register
+                          </Button>
+                          <FieldDescription className="text-center mt-2">
+                            <span>Already have an account? </span>
+                            <Link
+                              to="/login"
+                              className="underline underline-offset-4 hover:text-primary font-medium"
+                            >
+                              Login
+                            </Link>
+                          </FieldDescription>
+                        </Field>
+                      </FieldGroup>
+                    </FieldSet>
+                  )}
+                </form.Subscribe>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

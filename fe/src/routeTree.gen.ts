@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AuthTestRouteImport } from './routes/auth-test'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
 import { Route as AuthBorrowingRouteImport } from './routes/_auth/borrowing'
 import { Route as AuthAdminBorrowingsRouteImport } from './routes/_auth/admin/borrowings'
@@ -25,6 +27,16 @@ const AuthRoute = AuthRouteImport.update({
 const AuthTestRoute = AuthTestRouteImport.update({
   id: '/auth-test',
   path: '/auth-test',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthIndexRoute = AuthIndexRouteImport.update({
@@ -61,6 +73,8 @@ const AuthAdminUsersUserIdRoute = AuthAdminUsersUserIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AuthIndexRoute
   '/auth-test': typeof AuthTestRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
   '/borrowing': typeof AuthBorrowingRoute
   '/admin/borrowings': typeof AuthAdminBorrowingsRoute
   '/admin/books/$bookId': typeof AuthAdminBooksBookIdRoute
@@ -69,6 +83,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/auth-test': typeof AuthTestRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
   '/borrowing': typeof AuthBorrowingRoute
   '/': typeof AuthIndexRoute
   '/admin/borrowings': typeof AuthAdminBorrowingsRoute
@@ -80,6 +96,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof AuthRouteWithChildren
   '/auth-test': typeof AuthTestRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
   '/_auth/borrowing': typeof AuthBorrowingRoute
   '/_auth/': typeof AuthIndexRoute
   '/_auth/admin/borrowings': typeof AuthAdminBorrowingsRoute
@@ -92,6 +110,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth-test'
+    | '/login'
+    | '/register'
     | '/borrowing'
     | '/admin/borrowings'
     | '/admin/books/$bookId'
@@ -100,6 +120,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth-test'
+    | '/login'
+    | '/register'
     | '/borrowing'
     | '/'
     | '/admin/borrowings'
@@ -110,6 +132,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_auth'
     | '/auth-test'
+    | '/login'
+    | '/register'
     | '/_auth/borrowing'
     | '/_auth/'
     | '/_auth/admin/borrowings'
@@ -121,6 +145,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
   AuthTestRoute: typeof AuthTestRoute
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -137,6 +163,20 @@ declare module '@tanstack/react-router' {
       path: '/auth-test'
       fullPath: '/auth-test'
       preLoaderRoute: typeof AuthTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/': {
@@ -207,6 +247,8 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
   AuthTestRoute: AuthTestRoute,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

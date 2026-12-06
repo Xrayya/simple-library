@@ -7,8 +7,8 @@ import { env } from "./lib/env";
 authConfigManager.setConfig({
   baseUrl: env.VITE_AUTH_BASE_URL,
   basePath: env.VITE_AUTH_BASE_PATH,
-  credentials: 'include',
-})
+  credentials: "include",
+});
 
 const router = getRouter();
 

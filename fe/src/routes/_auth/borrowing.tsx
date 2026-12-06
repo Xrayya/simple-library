@@ -1,20 +1,8 @@
 import { BookTable } from "#/components/book-table.tsx";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "#/components/ui/alert-dialog.tsx";
-import { Button } from "#/components/ui/button.tsx";
-import type { Book } from "#/data.ts";
-import { bookListOptions } from "#/lib/query.ts";
+import { BorrowingStatus, type BorrowedBook } from "#/data.ts";
+import { userBorrowedBookListOptions } from "#/lib/query.ts";
 import { Input } from "@base-ui/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
 import { useDeferredValue, useState } from "react";
@@ -23,66 +11,44 @@ export const Route = createFileRoute("/_auth/borrowing")({
   component: RouteComponent,
 });
 
-function ActionCell({
-  bookId,
-  bookTitle,
-}: {
-  bookId: Book["id"];
-  bookTitle: Book["title"];
-}) {
-  const mutation = useMutation({
-    mutationFn: async (bookId: string) => {
-      // const url = new URL(`/api/borrowing/${bookId}`, window.location.origin);
-
-      // const response = await authFetch(url, {
-      //   method: "POST",
-      // });
-
-      // if (!response.ok) {
-      //   const payload = await response.json();
-      //   throw new Error(
-      //     payload?.error?.message || "An error occurred while borrowing the book",
-      //     { cause: payload?.error?.name },
-      //   );
-      // }
-
-      // return await response.json();
-
-      console.log(`API request triggered for borrowing book ID: ${bookId}`);
-      return { message: "Mock success" };
-    },
-  });
-
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger
-        render={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            Borrow
-          </Button>
-        }
-      />
-      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Confirm Borrowing</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to borrow &ldquo;{bookTitle}&rdquo;?
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => mutation.mutate(bookId)}>
-            Confirm
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
+function StatusCell({ status }: { status?: BorrowingStatus }) {
+  switch (status) {
+    case BorrowingStatus.Pending:
+      return (
+        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-500 ring-1 ring-amber-500/20 ring-inset">
+          Pending
+        </span>
+      );
+    case BorrowingStatus.ReadyToPickUp:
+      return (
+        <span className="inline-flex items-center rounded-md bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500 ring-1 ring-blue-500/20 ring-inset">
+          Ready to Pick Up
+        </span>
+      );
+    case BorrowingStatus.Borrowed:
+      return (
+        <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-500 ring-1 ring-emerald-500/20 ring-inset">
+          Borrowed
+        </span>
+      );
+    case BorrowingStatus.Returnued:
+      return (
+        <span className="inline-flex items-center rounded-md bg-zinc-500/10 px-2 py-1 text-xs font-medium text-zinc-400 ring-1 ring-zinc-500/20 ring-inset">
+          Returned
+        </span>
+      );
+    case BorrowingStatus.Overdue:
+      return (
+        <span className="inline-flex items-center rounded-md bg-rose-500/10 px-2 py-1 text-xs font-medium text-rose-500 ring-1 ring-rose-500/20 ring-inset">
+          Overdue
+        </span>
+      );
+    default:
+      return <span className="text-xs text-muted-foreground">-</span>;
+  }
 }
+
+const currentUserId = "u101";
 
 function RouteComponent() {
   const [globalFilter, setGlobalFilter] = useState("");
@@ -93,9 +59,8 @@ function RouteComponent() {
   });
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  // TODO: start simple usequery book
   const { data, isPending, isFetching, isPlaceholderData, error } = useQuery(
-    bookListOptions({
+    userBorrowedBookListOptions(currentUserId, {
       searchString: deferredFilter,
       pagination,
       sorting,
@@ -107,7 +72,6 @@ function RouteComponent() {
     return <div>Loading...</div>;
   }
 
-  // TODO: complete
   if (error) {
     return <div>Error occurred...</div>;
   }
@@ -147,14 +111,12 @@ function RouteComponent() {
               onSortingChange={setSorting}
               additionalColumn={[
                 {
-                  id: "actions",
-                  header: "Actions",
-                  cell: (info) => (
-                    <ActionCell
-                      bookId={info.row.original.id}
-                      bookTitle={info.row.original.title}
-                    />
-                  ),
+                  id: "status",
+                  header: "Status",
+                  cell: (info) => {
+                    const book = info.row.original as BorrowedBook;
+                    return <StatusCell status={book.status} />;
+                  },
                 },
               ]}
             />

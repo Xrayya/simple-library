@@ -1,4 +1,10 @@
-import { getBooks, type Book, type BookFilter } from "#/data.ts";
+import {
+  getBooks,
+  getUserBorrowedBooks,
+  type Book,
+  type BookFilter,
+  type BorrowedBook,
+} from "#/data.ts";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
 export function bookListOptions(filter?: BookFilter) {
@@ -33,6 +39,22 @@ export function bookListOptions(filter?: BookFilter) {
       //   books: payload.books,
       //   totalBookCount: payload.meta.totalBookCount,
       // };
+    },
+  });
+}
+
+export function userBorrowedBookListOptions(
+  userId: string,
+  filter?: BookFilter,
+) {
+  return queryOptions({
+    queryKey: ["borrowed-books", userId, filter] as const,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<{
+      books: BorrowedBook[];
+      totalBookCount: number;
+    }> => {
+      return getUserBorrowedBooks(userId, filter);
     },
   });
 }

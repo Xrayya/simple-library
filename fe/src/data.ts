@@ -344,3 +344,194 @@ export function getBooks(filter?: BookFilter): {
 
   return { books: result, totalBookCount };
 }
+
+export enum UserRole {
+  User,
+  Admin,
+}
+
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+};
+
+export const mockUsers: User[] = [
+  {
+    id: "u101",
+    name: "John Doe",
+    email: "john.doe@example.com",
+    role: UserRole.User,
+  },
+  {
+    id: "u102",
+    name: "Admin Jane",
+    email: "admin.jane@example.com",
+    role: UserRole.Admin,
+  },
+];
+
+export enum BorrowingStatus {
+  Pending,
+  ReadyToPickUp,
+  Borrowed,
+  Returnued,
+  Overdue,
+}
+
+export type Borrowing = {
+  id: string;
+  userId: string;
+  bookId: string;
+  status: BorrowingStatus;
+};
+
+export const mockBorrowings: Borrowing[] = [
+  {
+    id: "br101",
+    userId: "u101",
+    bookId: "b101",
+    status: BorrowingStatus.Pending,
+  },
+  {
+    id: "br102",
+    userId: "u101",
+    bookId: "b102",
+    status: BorrowingStatus.ReadyToPickUp,
+  },
+  {
+    id: "br103",
+    userId: "u101",
+    bookId: "b103",
+    status: BorrowingStatus.Borrowed,
+  },
+  {
+    id: "br104",
+    userId: "u101",
+    bookId: "b104",
+    status: BorrowingStatus.Returnued,
+  },
+  {
+    id: "br105",
+    userId: "u101",
+    bookId: "b105",
+    status: BorrowingStatus.Overdue,
+  },
+  {
+    id: "br106",
+    userId: "u102",
+    bookId: "b106",
+    status: BorrowingStatus.Pending,
+  },
+  {
+    id: "br107",
+    userId: "u102",
+    bookId: "b107",
+    status: BorrowingStatus.ReadyToPickUp,
+  },
+  {
+    id: "br108",
+    userId: "u101",
+    bookId: "b108",
+    status: BorrowingStatus.Borrowed,
+  },
+  {
+    id: "br109",
+    userId: "u102",
+    bookId: "b109",
+    status: BorrowingStatus.Returnued,
+  },
+  {
+    id: "br110",
+    userId: "u101",
+    bookId: "b110",
+    status: BorrowingStatus.Overdue,
+  },
+];
+
+export type BorrowedBook = Book & {
+  borrowingId: string;
+  status: BorrowingStatus;
+};
+
+export function getUserBorrowedBooks(
+  userId: string,
+  filter?: BookFilter,
+): {
+  books: BorrowedBook[];
+  totalBookCount: number;
+} {
+  const userBorrowings = mockBorrowings.filter((b) => b.userId === userId);
+
+  let result: BorrowedBook[] = userBorrowings
+    .map((borrowing) => {
+      const book = mockBooks.find((b) => b.id === borrowing.bookId);
+      if (!book) return null;
+      return {
+        ...book,
+        borrowingId: borrowing.id,
+        status: borrowing.status,
+      };
+    })
+    .filter((item): item is BorrowedBook => item !== null);
+
+  if (filter?.searchString) {
+    const search = filter.searchString.toLowerCase();
+    result = result.filter(
+      (book) =>
+        book.title.toLowerCase().includes(search) ||
+        book.description.toLowerCase().includes(search),
+    );
+  }
+
+  if (filter?.sorting) {
+    filter.sorting.forEach(({ id, desc }) => {
+      const orderFnString: (a: string, b: string) => number = desc
+        ? (a, b) => b.localeCompare(a)
+        : (a, b) => a.localeCompare(b);
+      const orderFnNumber: (a: number, b: number) => number = desc
+        ? (a, b) => b - a
+        : (a, b) => a - b;
+
+      switch (id) {
+        case "title":
+          result = result.sort((a, b) => orderFnString(a.title, b.title));
+          break;
+        case "categoryName":
+          result = result.sort((a, b) =>
+            orderFnString(a.categoryName, b.categoryName),
+          );
+          break;
+        case "year":
+          result = result.sort((a, b) => orderFnNumber(a.year, b.year));
+          break;
+        case "publisher":
+          result = result.sort((a, b) =>
+            orderFnString(a.publisher, b.publisher),
+          );
+          break;
+        case "copies":
+          result = result.sort((a, b) =>
+            orderFnNumber(a.availableCopies, b.availableCopies),
+          );
+          break;
+        case "status":
+          result = result.sort((a, b) => orderFnNumber(a.status, b.status));
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  const totalBookCount = result.length;
+
+  if (filter?.pagination) {
+    const start = filter.pagination.pageIndex * filter.pagination.pageSize;
+    const end = start + filter.pagination.pageSize;
+    result = result.slice(start, end);
+  }
+
+  return { books: result, totalBookCount };
+}

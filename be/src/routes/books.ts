@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { adminGuard } from "../middlewares/auth";
 import {
   validateJsonRequest,
   validateParamAndJsonRequest,
@@ -26,11 +27,16 @@ export const bookRoutes = new Hono()
     const result = await getBooks(query);
     return c.json(result);
   })
-  .post("/", ...validateJsonRequest(createBookSchema), async (c) => {
-    const body = c.req.valid("json");
-    const book = await createBook(body);
-    return c.json(book, 201);
-  })
+  .post(
+    "/",
+    adminGuard(),
+    ...validateJsonRequest(createBookSchema),
+    async (c) => {
+      const body = c.req.valid("json");
+      const book = await createBook(body);
+      return c.json(book, 201);
+    },
+  )
   .get("/:bookId", ...validateParamRequest(getBookByIdSchema), async (c) => {
     const { bookId } = c.req.valid("param");
     const book = await getBookById(bookId);
@@ -38,6 +44,7 @@ export const bookRoutes = new Hono()
   })
   .put(
     "/:bookId",
+    adminGuard(),
     ...validateParamAndJsonRequest(updateBookSchema),
     async (c) => {
       const { bookId } = c.req.valid("param");
@@ -46,8 +53,13 @@ export const bookRoutes = new Hono()
       return c.json(book);
     },
   )
-  .delete("/:bookId", ...validateParamRequest(deleteBookSchema), async (c) => {
-    const { bookId } = c.req.valid("param");
-    const result = await deleteBook(bookId);
-    return c.json(result);
-  });
+  .delete(
+    "/:bookId",
+    adminGuard(),
+    ...validateParamRequest(deleteBookSchema),
+    async (c) => {
+      const { bookId } = c.req.valid("param");
+      const result = await deleteBook(bookId);
+      return c.json(result);
+    },
+  );

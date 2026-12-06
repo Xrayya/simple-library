@@ -1,9 +1,16 @@
-import { describe, it, expect, afterEach } from "bun:test";
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import app from "../../src/index";
-import { cleanupTestData, createTestBook } from "../test-utils";
+import { cleanupTestData, createTestBook, createTestAuthCookie } from "../test-utils";
 
 describe("Books Routes Integration", () => {
   const createdBookIds: string[] = [];
+  let adminCookie: string;
+  let userCookie: string;
+
+  beforeEach(async () => {
+    adminCookie = await createTestAuthCookie({ role: 1 });
+    userCookie = await createTestAuthCookie({ role: 0 });
+  });
 
   afterEach(async () => {
     if (createdBookIds.length > 0) {
@@ -33,7 +40,28 @@ describe("Books Routes Integration", () => {
   });
 
   describe("POST /books", () => {
-    it("should create a book and return 201 Created", async () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request("/books", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "No Auth Book" }),
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("should reject non-admin user (role 0) with 403 Forbidden", async () => {
+      const res = await app.request("/books", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({ title: "User Book" }),
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("should create a book and return 201 Created when admin", async () => {
       const payload = {
         title: "Integration Book",
         publisher: "Acme Publishing",
@@ -46,7 +74,10 @@ describe("Books Routes Integration", () => {
 
       const res = await app.request("/books", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
         body: JSON.stringify(payload),
       });
 
@@ -66,7 +97,10 @@ describe("Books Routes Integration", () => {
 
       const res = await app.request("/books", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
         body: JSON.stringify(invalidPayload),
       });
 
@@ -100,13 +134,31 @@ describe("Books Routes Integration", () => {
   });
 
   describe("PUT /books/:bookId", () => {
-    it("should update book and return 200", async () => {
+    it("should reject non-admin with 403 Forbidden", async () => {
+      const book = await createTestBook();
+      createdBookIds.push(book.id);
+
+      const res = await app.request(`/books/${book.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({ title: "Hacked Title" }),
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("should update book and return 200 when admin", async () => {
       const book = await createTestBook({ title: "Pre-update Title" });
       createdBookIds.push(book.id);
 
       const res = await app.request(`/books/${book.id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
         body: JSON.stringify({ title: "Post-update Title" }),
       });
 
@@ -117,11 +169,23 @@ describe("Books Routes Integration", () => {
   });
 
   describe("DELETE /books/:bookId", () => {
-    it("should delete book and return 200", async () => {
+    it("should reject non-admin with 403 Forbidden", async () => {
+      const book = await createTestBook();
+      createdBookIds.push(book.id);
+
+      const res = await app.request(`/books/${book.id}`, {
+        method: "DELETE",
+        headers: { cookie: userCookie },
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("should delete book and return 200 when admin", async () => {
       const book = await createTestBook();
 
       const res = await app.request(`/books/${book.id}`, {
         method: "DELETE",
+        headers: { cookie: adminCookie },
       });
 
       expect(res.status).toBe(200);

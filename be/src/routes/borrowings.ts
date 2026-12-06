@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { adminGuard } from "../middlewares/auth";
 import {
   validateJsonRequest,
   validateParamAndJsonRequest,
@@ -27,11 +28,16 @@ export const borrowingRoutes = new Hono()
     const result = await borrowBook(body);
     return c.json(result, 201);
   })
-  .get("/", ...validateQueryRequest(getBorrowingsSchema), async (c) => {
-    const query = c.req.valid("query");
-    const result = await getAdminBorrowings(query);
-    return c.json(result);
-  })
+  .get(
+    "/",
+    adminGuard(),
+    ...validateQueryRequest(getBorrowingsSchema),
+    async (c) => {
+      const query = c.req.valid("query");
+      const result = await getAdminBorrowings(query);
+      return c.json(result);
+    },
+  )
   .get(
     "/my/:userId",
     ...validateParamAndQueryRequest(getUserBorrowedBooksSchema),
@@ -53,6 +59,7 @@ export const borrowingRoutes = new Hono()
   )
   .patch(
     "/:borrowingId/status",
+    adminGuard(),
     ...validateParamAndJsonRequest(updateBorrowingStatusSchema),
     async (c) => {
       const { borrowingId } = c.req.valid("param");

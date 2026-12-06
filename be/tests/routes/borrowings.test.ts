@@ -1,9 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import app from "../../src/index";
-import { cleanupTestData, createTestBook, createTestUser } from "../test-utils";
+import {
+  cleanupTestData,
+  createTestAuthCookie,
+  createTestBook,
+  createTestUser,
+} from "../test-utils";
 
 describe("Borrowings Routes Integration", () => {
   let testUser: Awaited<ReturnType<typeof createTestUser>>;
+  let adminCookie: string;
+  let userCookie: string;
   const createdBookIds: string[] = [];
   const createdUserIds: string[] = [];
   const createdBorrowingIds: string[] = [];
@@ -11,6 +18,8 @@ describe("Borrowings Routes Integration", () => {
   beforeEach(async () => {
     testUser = await createTestUser();
     createdUserIds.push(testUser.id);
+    adminCookie = await createTestAuthCookie({ role: 1 });
+    userCookie = await createTestAuthCookie({ role: 0, userId: testUser.id });
   });
 
   afterEach(async () => {
@@ -117,8 +126,53 @@ describe("Borrowings Routes Integration", () => {
     });
   });
 
+  describe("GET /borrowings (Admin view)", () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request("/borrowings");
+      expect(res.status).toBe(401);
+    });
+
+    it("should reject non-admin request with 403 Forbidden", async () => {
+      const res = await app.request("/borrowings", {
+        headers: { cookie: userCookie },
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("should return 200 and borrowings list for admin", async () => {
+      const res = await app.request("/borrowings", {
+        headers: { cookie: adminCookie },
+      });
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as any;
+      expect(data.borrowings).toBeDefined();
+      expect(data.totalCount).toBeDefined();
+    });
+  });
+
   describe("PATCH /borrowings/:borrowingId/status", () => {
-    it("should update borrowing status and return 200", async () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request(`/borrowings/${crypto.randomUUID()}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: 1 }),
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("should reject non-admin request with 403 Forbidden", async () => {
+      const res = await app.request(`/borrowings/${crypto.randomUUID()}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({ status: 1 }),
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("should update borrowing status and return 200 when admin", async () => {
       const book = await createTestBook();
       createdBookIds.push(book.id);
 
@@ -135,7 +189,10 @@ describe("Borrowings Routes Integration", () => {
 
       const patchRes = await app.request(`/borrowings/${borrowing.id}/status`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
         body: JSON.stringify({ status: 2 }), // Borrowed
       });
 
@@ -149,7 +206,10 @@ describe("Borrowings Routes Integration", () => {
     it("should return 400 for out-of-range status value", async () => {
       const res = await app.request(`/borrowings/${crypto.randomUUID()}/status`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
         body: JSON.stringify({ status: 99 }),
       });
 
@@ -159,7 +219,10 @@ describe("Borrowings Routes Integration", () => {
     it("should return 404 for non-existent borrowingId", async () => {
       const res = await app.request(`/borrowings/${crypto.randomUUID()}/status`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
         body: JSON.stringify({ status: 1 }),
       });
 

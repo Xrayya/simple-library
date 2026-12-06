@@ -1,6 +1,23 @@
 import { db } from "../src/db/db";
 import { books, borrowings, users } from "../src/db/schema";
 import { inArray } from "drizzle-orm";
+import { encode } from "@auth/core/jwt";
+import { env } from "../src/env";
+
+export async function createTestAuthCookie(options?: {
+  role?: number;
+  userId?: string;
+}): Promise<string> {
+  const token = await encode({
+    token: {
+      id: options?.userId ?? crypto.randomUUID(),
+      role: options?.role ?? 1,
+    },
+    secret: env.AUTH_SECRET,
+    salt: "authjs.session-token",
+  });
+  return `authjs.session-token=${token}`;
+}
 
 export async function createTestUser(override?: Partial<typeof users.$inferInsert>) {
   const uniqueId = crypto.randomUUID();

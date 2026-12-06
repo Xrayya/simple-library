@@ -113,21 +113,31 @@ app.use(
             name: user.name,
             email: user.email,
             image: user.image,
+            role: user.role,
           };
         },
       }),
     ],
     session: { strategy: "jwt" },
     callbacks: {
-      jwt({ token, user }) {
+      async jwt({ token, user }) {
         if (user) {
           token.id = user.id;
+          token.role = (user as any).role ?? 0;
+        } else if (token.id && token.role === undefined) {
+          const [dbUser] = await db
+            .select({ role: users.role })
+            .from(users)
+            .where(eq(users.id, token.id as string))
+            .limit(1);
+          token.role = dbUser?.role ?? 0;
         }
         return token;
       },
       session({ session, token }) {
         if (session.user && token.id) {
           session.user.id = token.id as string;
+          (session.user as any).role = token.role ?? 0;
         }
         return session;
       },

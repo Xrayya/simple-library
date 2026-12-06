@@ -1,4 +1,5 @@
 import { Route as homeRoute } from "#/routes/_auth/index";
+import { Route as borrowingRoute } from "#/routes/_auth/borrowing";
 import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
@@ -12,7 +13,12 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { useNavigate } from "@tanstack/react-router";
-import { GalleryVerticalEnd, Home, type LucideIcon } from "lucide-react";
+import {
+  BookUp,
+  GalleryVerticalEnd,
+  Home,
+  type LucideIcon,
+} from "lucide-react";
 import type { MouseEventHandler } from "react";
 
 type NavElement = {
@@ -36,6 +42,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       icon: Home,
       onClick: () => {
         navigate({ to: homeRoute.to });
+      },
+    },
+    {
+      title: "Borrowing",
+      icon: BookUp,
+      onClick: () => {
+        navigate({ to: borrowingRoute.to });
       },
     },
   ];

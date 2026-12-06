@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
+import { Route as AuthBorrowingRouteImport } from './routes/_auth/borrowing'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -21,24 +22,32 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthBorrowingRoute = AuthBorrowingRouteImport.update({
+  id: '/borrowing',
+  path: '/borrowing',
+  getParentRoute: () => AuthRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthIndexRoute
+  '/borrowing': typeof AuthBorrowingRoute
 }
 export interface FileRoutesByTo {
+  '/borrowing': typeof AuthBorrowingRoute
   '/': typeof AuthIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof AuthRouteWithChildren
+  '/_auth/borrowing': typeof AuthBorrowingRoute
   '/_auth/': typeof AuthIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/borrowing'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/_auth' | '/_auth/'
+  to: '/borrowing' | '/'
+  id: '__root__' | '/_auth' | '/_auth/borrowing' | '/_auth/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -61,14 +70,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/borrowing': {
+      id: '/_auth/borrowing'
+      path: '/borrowing'
+      fullPath: '/borrowing'
+      preLoaderRoute: typeof AuthBorrowingRouteImport
+      parentRoute: typeof AuthRoute
+    }
   }
 }
 
 interface AuthRouteChildren {
+  AuthBorrowingRoute: typeof AuthBorrowingRoute
   AuthIndexRoute: typeof AuthIndexRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthBorrowingRoute: AuthBorrowingRoute,
   AuthIndexRoute: AuthIndexRoute,
 }
 

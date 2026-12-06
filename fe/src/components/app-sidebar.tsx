@@ -15,6 +15,8 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar.tsx";
 import { useNavigate } from "@tanstack/react-router";
+import { useSession } from "@hono/auth-js/react";
+import { UserRole } from "#/data.ts";
 import {
   BookOpen,
   BookUp,
@@ -33,6 +35,9 @@ type NavElement = {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const navigate = useNavigate();
+  const { data: session } = useSession();
+  const isAdmin =
+    (session?.user as { role?: number } | undefined)?.role === UserRole.Admin;
 
   const navMain: NavElement[] = [
     {
@@ -49,20 +54,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         navigate({ to: borrowingRoute.to });
       },
     },
-    {
-      title: "Admin Books",
-      icon: BookOpen,
-      onClick: () => {
-        navigate({ to: adminBooksRoute.to });
-      },
-    },
-    {
-      title: "Admin Borrowings",
-      icon: ShieldCheck,
-      onClick: () => {
-        navigate({ to: adminBorrowingsRoute.to });
-      },
-    },
+    ...(isAdmin
+      ? [
+          {
+            title: "Admin Books",
+            icon: BookOpen,
+            onClick: () => {
+              navigate({ to: adminBooksRoute.to });
+            },
+          },
+          {
+            title: "Admin Borrowings",
+            icon: ShieldCheck,
+            onClick: () => {
+              navigate({ to: adminBorrowingsRoute.to });
+            },
+          },
+        ]
+      : []),
   ];
 
   return (

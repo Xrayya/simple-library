@@ -697,7 +697,85 @@ export function updateBorrowingStatus(
     borrowing.dueDate = dueDate.toISOString().slice(0, 10);
   } else if (newStatus === BorrowingStatus.Returned) {
     borrowing.returnedDate = dateStr;
+    const book = mockBooks.find((bk) => bk.id === borrowing.bookId);
+    if (book && book.availableCopies < book.totalCopies) {
+      book.availableCopies += 1;
+    }
+  } else if (newStatus === BorrowingStatus.Rejected) {
+    const book = mockBooks.find((bk) => bk.id === borrowing.bookId);
+    if (book && book.availableCopies < book.totalCopies) {
+      book.availableCopies += 1;
+    }
   }
 
   return borrowing;
+}
+
+export function getUserActiveBorrowings(userId: string): Borrowing[] {
+  const activeStatuses = [
+    BorrowingStatus.Requested,
+    BorrowingStatus.ReadyToPickUp,
+    BorrowingStatus.Borrowed,
+    BorrowingStatus.Overdue,
+  ];
+  return mockBorrowings.filter(
+    (b) => b.userId === userId && activeStatuses.includes(b.status),
+  );
+}
+
+export function getUserActiveBorrowingForBook(
+  userId: string,
+  bookId: string,
+): Borrowing | undefined {
+  const activeStatuses = [
+    BorrowingStatus.Requested,
+    BorrowingStatus.ReadyToPickUp,
+    BorrowingStatus.Borrowed,
+    BorrowingStatus.Overdue,
+  ];
+  return mockBorrowings.find(
+    (b) =>
+      b.userId === userId &&
+      b.bookId === bookId &&
+      activeStatuses.includes(b.status),
+  );
+}
+
+export function borrowBook(
+  userId: string,
+  bookId: string,
+): { success: boolean; message: string; borrowing?: Borrowing } {
+  const book = mockBooks.find((b) => b.id === bookId);
+  if (!book) {
+    throw new Error("Book not found");
+  }
+
+  if (book.availableCopies <= 0) {
+    throw new Error("No copies available for borrowing");
+  }
+
+  const existing = getUserActiveBorrowingForBook(userId, bookId);
+  if (existing) {
+    throw new Error(
+      `You already have an active request or loan for this book (${existing.status})`,
+    );
+  }
+
+  book.availableCopies -= 1;
+
+  const newBorrowing: Borrowing = {
+    id: `br${Date.now()}`,
+    userId,
+    bookId,
+    status: BorrowingStatus.Requested,
+    requestDate: new Date().toISOString().slice(0, 10),
+  };
+
+  mockBorrowings.unshift(newBorrowing);
+
+  return {
+    success: true,
+    message: "Borrowing request submitted successfully",
+    borrowing: newBorrowing,
+  };
 }

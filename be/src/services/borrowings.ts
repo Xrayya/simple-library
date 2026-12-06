@@ -334,43 +334,49 @@ export async function updateBorrowingStatus(
     updatedAt: now,
   };
 
+  const isActive = [0, 1, 2, 4].includes(borrowing.status);
+
   // Status transitions
   // 2: Borrowed -> set borrowedDate & dueDate (7 days from now)
   if (newStatus === 2) {
     updateData.borrowedDate = now;
     updateData.dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   } else if (newStatus === 3) {
-    // 3: Returned -> set returnedDate and return 1 copy to book
+    // 3: Returned -> set returnedDate and return 1 copy to book if previously active
     updateData.returnedDate = now;
-    const [book] = await db
-      .select()
-      .from(books)
-      .where(eq(books.id, borrowing.bookId))
-      .limit(1);
-    if (book && book.availableCopies < book.totalCopies) {
-      await db
-        .update(books)
-        .set({
-          availableCopies: book.availableCopies + 1,
-          updatedAt: now,
-        })
-        .where(eq(books.id, book.id));
+    if (isActive) {
+      const [book] = await db
+        .select()
+        .from(books)
+        .where(eq(books.id, borrowing.bookId))
+        .limit(1);
+      if (book && book.availableCopies < book.totalCopies) {
+        await db
+          .update(books)
+          .set({
+            availableCopies: book.availableCopies + 1,
+            updatedAt: now,
+          })
+          .where(eq(books.id, book.id));
+      }
     }
   } else if (newStatus === 5) {
     // 5: Rejected -> return 1 copy to book if previously active
-    const [book] = await db
-      .select()
-      .from(books)
-      .where(eq(books.id, borrowing.bookId))
-      .limit(1);
-    if (book && book.availableCopies < book.totalCopies) {
-      await db
-        .update(books)
-        .set({
-          availableCopies: book.availableCopies + 1,
-          updatedAt: now,
-        })
-        .where(eq(books.id, book.id));
+    if (isActive) {
+      const [book] = await db
+        .select()
+        .from(books)
+        .where(eq(books.id, borrowing.bookId))
+        .limit(1);
+      if (book && book.availableCopies < book.totalCopies) {
+        await db
+          .update(books)
+          .set({
+            availableCopies: book.availableCopies + 1,
+            updatedAt: now,
+          })
+          .where(eq(books.id, book.id));
+      }
     }
   }
 

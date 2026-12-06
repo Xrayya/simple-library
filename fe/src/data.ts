@@ -820,3 +820,131 @@ export function borrowBook(
     borrowing: newBorrowing,
   };
 }
+
+export type NewBookInput = {
+  title: string;
+  categoryName: string;
+  publisher: string;
+  year: number;
+  edition: number;
+  description: string;
+  coverUrl?: string;
+  totalCopies: number;
+};
+
+export type UpdateBookInput = Partial<NewBookInput>;
+
+export function createBook(input: NewBookInput): Book {
+  const numericIds = mockBooks
+    .map((b) => Number.parseInt(b.id.replace(/\D/g, ""), 10))
+    .filter((n) => !Number.isNaN(n));
+  const nextId = (Math.max(0, ...numericIds) + 1).toString();
+
+  const newBook: Book = {
+    id: `b${nextId}`,
+    title: input.title.trim(),
+    categoryName: input.categoryName.trim(),
+    publisher: input.publisher.trim(),
+    year: input.year,
+    edition: input.edition,
+    description: input.description.trim(),
+    coverUrl:
+      input.coverUrl?.trim() ||
+      "https://images.unsplash.com/photo-1544947950-fa07a98d237f",
+    totalCopies: input.totalCopies,
+    availableCopies: input.totalCopies,
+  };
+
+  mockBooks.unshift(newBook);
+  return newBook;
+}
+
+export function updateBook(bookId: string, updates: UpdateBookInput): Book {
+  const index = mockBooks.findIndex((b) => b.id === bookId);
+  if (index === -1) {
+    throw new Error(`Book with id ${bookId} not found`);
+  }
+
+  const current = mockBooks[index];
+  let newAvailableCopies = current.availableCopies;
+
+  if (
+    updates.totalCopies !== undefined &&
+    updates.totalCopies !== current.totalCopies
+  ) {
+    const diff = updates.totalCopies - current.totalCopies;
+    newAvailableCopies = Math.max(
+      0,
+      Math.min(updates.totalCopies, current.availableCopies + diff),
+    );
+  }
+
+  const updated: Book = {
+    ...current,
+    title: updates.title !== undefined ? updates.title.trim() : current.title,
+    categoryName:
+      updates.categoryName !== undefined
+        ? updates.categoryName.trim()
+        : current.categoryName,
+    publisher:
+      updates.publisher !== undefined
+        ? updates.publisher.trim()
+        : current.publisher,
+    year: updates.year !== undefined ? updates.year : current.year,
+    edition: updates.edition !== undefined ? updates.edition : current.edition,
+    description:
+      updates.description !== undefined
+        ? updates.description.trim()
+        : current.description,
+    coverUrl:
+      updates.coverUrl !== undefined
+        ? updates.coverUrl.trim() || current.coverUrl
+        : current.coverUrl,
+    totalCopies: updates.totalCopies ?? current.totalCopies,
+    availableCopies: newAvailableCopies,
+  };
+
+  mockBooks[index] = updated;
+  return updated;
+}
+
+export function canDeleteBook(bookId: string): {
+  canDelete: boolean;
+  reason?: string;
+} {
+  const activeStatuses = [
+    BorrowingStatus.Requested,
+    BorrowingStatus.ReadyToPickUp,
+    BorrowingStatus.Borrowed,
+    BorrowingStatus.Overdue,
+  ];
+  const hasActive = mockBorrowings.some(
+    (b) => b.bookId === bookId && activeStatuses.includes(b.status),
+  );
+  if (hasActive) {
+    return {
+      canDelete: false,
+      reason:
+        "Cannot delete book while there are active requests or borrowed copies.",
+    };
+  }
+  return { canDelete: true };
+}
+
+export function deleteBook(bookId: string): {
+  success: boolean;
+  error?: string;
+} {
+  const check = canDeleteBook(bookId);
+  if (!check.canDelete) {
+    return { success: false, error: check.reason };
+  }
+
+  const index = mockBooks.findIndex((b) => b.id === bookId);
+  if (index === -1) {
+    return { success: false, error: "Book not found." };
+  }
+
+  mockBooks.splice(index, 1);
+  return { success: true };
+}

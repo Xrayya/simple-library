@@ -13,6 +13,7 @@ import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
 import { Route as AuthBorrowingRouteImport } from './routes/_auth/borrowing'
 import { Route as AuthAdminBorrowingsRouteImport } from './routes/_auth/admin/borrowings'
+import { Route as AuthAdminBooksIndexRouteImport } from './routes/_auth/admin/books/index'
 import { Route as AuthAdminBooksBookIdRouteImport } from './routes/_auth/admin/books/$bookId'
 import { Route as AuthAdminUsersUserIdRouteImport } from './routes/_auth/admin/users/$userId'
 
@@ -35,6 +36,11 @@ const AuthAdminBorrowingsRoute = AuthAdminBorrowingsRouteImport.update({
   path: '/admin/borrowings',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthAdminBooksIndexRoute = AuthAdminBooksIndexRouteImport.update({
+  id: '/admin/books/',
+  path: '/admin/books/',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthAdminBooksBookIdRoute = AuthAdminBooksBookIdRouteImport.update({
   id: '/admin/books/$bookId',
   path: '/admin/books/$bookId',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/admin/borrowings': typeof AuthAdminBorrowingsRoute
   '/admin/books/$bookId': typeof AuthAdminBooksBookIdRoute
   '/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
+  '/admin/books/': typeof AuthAdminBooksIndexRoute
 }
 export interface FileRoutesByTo {
   '/borrowing': typeof AuthBorrowingRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/admin/borrowings': typeof AuthAdminBorrowingsRoute
   '/admin/books/$bookId': typeof AuthAdminBooksBookIdRoute
   '/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
+  '/admin/books': typeof AuthAdminBooksIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/_auth/admin/borrowings': typeof AuthAdminBorrowingsRoute
   '/_auth/admin/books/$bookId': typeof AuthAdminBooksBookIdRoute
   '/_auth/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
+  '/_auth/admin/books/': typeof AuthAdminBooksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -77,6 +86,7 @@ export interface FileRouteTypes {
     | '/admin/borrowings'
     | '/admin/books/$bookId'
     | '/admin/users/$userId'
+    | '/admin/books/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/borrowing'
@@ -84,6 +94,7 @@ export interface FileRouteTypes {
     | '/admin/borrowings'
     | '/admin/books/$bookId'
     | '/admin/users/$userId'
+    | '/admin/books'
   id:
     | '__root__'
     | '/_auth'
@@ -92,6 +103,7 @@ export interface FileRouteTypes {
     | '/_auth/admin/borrowings'
     | '/_auth/admin/books/$bookId'
     | '/_auth/admin/users/$userId'
+    | '/_auth/admin/books/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -128,6 +140,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthAdminBorrowingsRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/admin/books/': {
+      id: '/_auth/admin/books/'
+      path: '/admin/books'
+      fullPath: '/admin/books/'
+      preLoaderRoute: typeof AuthAdminBooksIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/admin/books/$bookId': {
       id: '/_auth/admin/books/$bookId'
       path: '/admin/books/$bookId'
@@ -151,6 +170,7 @@ interface AuthRouteChildren {
   AuthAdminBorrowingsRoute: typeof AuthAdminBorrowingsRoute
   AuthAdminBooksBookIdRoute: typeof AuthAdminBooksBookIdRoute
   AuthAdminUsersUserIdRoute: typeof AuthAdminUsersUserIdRoute
+  AuthAdminBooksIndexRoute: typeof AuthAdminBooksIndexRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -159,6 +179,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthAdminBorrowingsRoute: AuthAdminBorrowingsRoute,
   AuthAdminBooksBookIdRoute: AuthAdminBooksBookIdRoute,
   AuthAdminUsersUserIdRoute: AuthAdminUsersUserIdRoute,
+  AuthAdminBooksIndexRoute: AuthAdminBooksIndexRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

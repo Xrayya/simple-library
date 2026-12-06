@@ -1,6 +1,7 @@
-import { Route as homeRoute } from "#/routes/_auth/index.tsx";
-import { Route as borrowingRoute } from "#/routes/_auth/borrowing.tsx";
 import { Route as adminBorrowingsRoute } from "#/routes/_auth/admin/borrowings.tsx";
+import { Route as adminBooksRoute } from "#/routes/_auth/admin/books/index.tsx";
+import { Route as borrowingRoute } from "#/routes/_auth/borrowing.tsx";
+import { Route as homeRoute } from "#/routes/_auth/index.tsx";
 import { NavUser } from "@/components/nav-user.tsx";
 import {
   Sidebar,
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/sidebar.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  BookOpen,
   BookUp,
   GalleryVerticalEnd,
   Home,
@@ -51,6 +53,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       icon: BookUp,
       onClick: () => {
         navigate({ to: borrowingRoute.to });
+      },
+    },
+    {
+      title: "Admin Books",
+      icon: BookOpen,
+      onClick: () => {
+        navigate({ to: adminBooksRoute.to });
       },
     },
     {

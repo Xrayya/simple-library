@@ -28,3 +28,9 @@ export class ConflictError extends BaseError {
   }
 }
 
+export class ForbiddenError extends BaseError {
+  constructor(message: string = "Forbidden") {
+    super("ForbiddenError", message, 403);
+  }
+}
+

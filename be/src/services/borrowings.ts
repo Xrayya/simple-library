@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/db";
 import { books, borrowings, users } from "../db/schema";
-import { ConflictError, NotFoundError } from "../exceptions/base";
+import { ConflictError, ForbiddenError, NotFoundError } from "../exceptions/base";
 
 export type AdminBorrowingResult = {
   id: string;
@@ -445,6 +445,63 @@ export async function updateBorrowingStatus(
     const [updated] = await tx
       .update(borrowings)
       .set(updateData)
+      .where(eq(borrowings.id, borrowingId))
+      .returning();
+
+    return {
+      ...updated,
+      requestDate: updated.requestDate.toISOString(),
+      borrowedDate: updated.borrowedDate?.toISOString() ?? undefined,
+      dueDate: updated.dueDate?.toISOString() ?? undefined,
+      returnedDate: updated.returnedDate?.toISOString() ?? undefined,
+    };
+  });
+}
+
+export async function cancelBorrowingRequest(
+  borrowingId: string,
+  requestingUserId: string,
+  isAdmin: boolean,
+) {
+  return await db.transaction(async (tx) => {
+    const [borrowing] = await tx
+      .select()
+      .from(borrowings)
+      .where(eq(borrowings.id, borrowingId))
+      .limit(1);
+
+    if (!borrowing) {
+      throw new NotFoundError("Borrowing record not found");
+    }
+
+    if (!isAdmin && borrowing.userId !== requestingUserId) {
+      throw new ForbiddenError("Forbidden: Cannot cancel another patron's request");
+    }
+
+    if (borrowing.status !== 0) {
+      throw new ConflictError("Only pending requests can be cancelled");
+    }
+
+    const now = new Date();
+    await tx
+      .update(books)
+      .set({
+        availableCopies: sql`LEAST(${books.totalCopies}, ${books.availableCopies} + 1)`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(books.id, borrowing.bookId),
+          lt(books.availableCopies, books.totalCopies),
+        ),
+      );
+
+    const [updated] = await tx
+      .update(borrowings)
+      .set({
+        status: 5, // Rejected / Cancelled
+        updatedAt: now,
+      })
       .where(eq(borrowings.id, borrowingId))
       .returning();
 

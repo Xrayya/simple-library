@@ -360,4 +360,142 @@ describe("Borrowings Routes Integration", () => {
       expect(myRes.status).toBe(200);
     });
   });
+
+  describe("POST /borrowings/:borrowingId/cancel", () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request(`/borrowings/550e8400-e29b-41d4-a716-446655440000/cancel`, {
+        method: "POST",
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("should allow patron to cancel their own pending request and restore inventory", async () => {
+      const book = await createTestBook({ totalCopies: 3, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      // Create borrowing (status = 0, availableCopies becomes 1)
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      expect(createRes.status).toBe(201);
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      // Patron cancels their request
+      const cancelRes = await app.request(`/borrowings/${borrowing.id}/cancel`, {
+        method: "POST",
+        headers: { cookie: userCookie },
+      });
+      expect(cancelRes.status).toBe(200);
+      const cancelled = (await cancelRes.json()) as any;
+      expect(cancelled.status).toBe(5); // Rejected / Cancelled
+
+      // Check book inventory restored to 2
+      const bookRes = await app.request(`/books/${book.id}`);
+      const bookData = (await bookRes.json()) as any;
+      expect(bookData.availableCopies).toBe(2);
+    });
+
+    it("should forbid patron from cancelling another patron's request with 403", async () => {
+      const otherUser = await createTestUser();
+      createdUserIds.push(otherUser.id);
+      const otherCookie = await createTestAuthCookie({ role: 0, userId: otherUser.id });
+
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      // otherUser tries to cancel testUser's borrowing
+      const cancelRes = await app.request(`/borrowings/${borrowing.id}/cancel`, {
+        method: "POST",
+        headers: { cookie: otherCookie },
+      });
+      expect(cancelRes.status).toBe(403);
+    });
+
+    it("should reject cancel if borrowing is not in Requested (0) status", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      // Transition to Borrowed (2)
+      await app.request(`/borrowings/${borrowing.id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
+        body: JSON.stringify({ status: 2 }),
+      });
+
+      // Attempt to cancel an active borrowed loan
+      const cancelRes = await app.request(`/borrowings/${borrowing.id}/cancel`, {
+        method: "POST",
+        headers: { cookie: userCookie },
+      });
+      expect(cancelRes.status).toBe(409);
+    });
+
+    it("should allow admin to cancel a pending patron request", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      // Admin cancels
+      const cancelRes = await app.request(`/borrowings/${borrowing.id}/cancel`, {
+        method: "POST",
+        headers: { cookie: adminCookie },
+      });
+      expect(cancelRes.status).toBe(200);
+      const cancelled = (await cancelRes.json()) as any;
+      expect(cancelled.status).toBe(5);
+    });
+  });
 });

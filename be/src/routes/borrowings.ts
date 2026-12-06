@@ -10,12 +10,14 @@ import {
 } from "../middlewares/validation";
 import {
   borrowBook,
+  cancelBorrowingRequest,
   getAdminBorrowings,
   getUserActiveBorrowings,
   getUserBorrowedBooks,
   updateBorrowingStatus,
 } from "../services/borrowings";
 import {
+  cancelBorrowingSchema,
   createBorrowingSchema,
   getBorrowingsSchema,
   getUserActiveBorrowingsSchema,
@@ -88,6 +90,21 @@ export const borrowingRoutes = new Hono()
       const { borrowingId } = c.req.valid("param");
       const { status } = c.req.valid("json");
       const result = await updateBorrowingStatus(borrowingId, status);
+      return c.json(result);
+    },
+  )
+  .post(
+    "/:borrowingId/cancel",
+    authGuard(),
+    ...validateParamRequest(cancelBorrowingSchema),
+    async (c) => {
+      const { borrowingId } = c.req.valid("param");
+      const currentUser = c.get("currentUser");
+      const result = await cancelBorrowingRequest(
+        borrowingId,
+        currentUser.id,
+        currentUser.role === 1,
+      );
       return c.json(result);
     },
   );

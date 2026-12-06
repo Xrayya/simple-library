@@ -184,3 +184,28 @@ simple-library/
   - Because `fe/` enforces `verbatimModuleSyntax`, all backend types re-exported or shared must use explicit `import type` and `export type` syntax in backend files.
 - **Drizzle Query Safety**:
   - Always use parameterized Drizzle helpers (`ilike`, `eq`, `gte`, `lte`, `gt`, `and`, `or`, `asc`, `desc`, `count`) rather than raw SQL interpolation.
+
+### F. Route Navigation Convention
+
+- **Explicit Route Import & `.to` Property**:
+  - Whenever specifying a navigation destination in any form—whether inside TanStack Router primitives (`<Link to={...}>`, `navigate({ to: ... })`) or non-TanStack consumers (such as Auth.js `signOut({ callbackUrl: ... })` or `signIn(..., { callbackUrl: ... })`):
+  - **Always import `Route` from the target route file and alias it with a human-understandable name**:
+    ```ts
+    import { Route as loginRoute } from "#/routes/login.tsx";
+    import { Route as homeRoute } from "#/routes/_auth/index.tsx";
+    import { Route as adminBookDetailRoute } from "#/routes/_auth/admin/books/$bookId.tsx";
+    ```
+  - **Always pass `routeAlias.to` instead of hardcoding route path strings**:
+    ```tsx
+    // Links
+    <Link to={loginRoute.to}>Login</Link>
+    <Link to={adminBookDetailRoute.to} params={{ bookId: book.id }}>Manage</Link>
+
+    // Programmatic navigation
+    navigate({ to: homeRoute.to });
+
+    // Non-TanStack consumers (e.g. Auth.js)
+    signOut({ callbackUrl: loginRoute.to });
+    signIn("google", { callbackUrl: homeRoute.to });
+    ```
+  - **Never use hardcoded strings** like `to="/login"`, `to="/"`, or `to="/admin/books"` directly.

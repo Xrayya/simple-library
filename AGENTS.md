@@ -1,0 +1,114 @@
+# AGENTS.md — Simple Library
+
+This document outlines the project direction, technical stack, directory layout, build/test scripts, and core architectural conventions for AI agents and human contributors working on **Simple Library**.
+
+---
+
+## 1. Project Context & Philosophy
+
+- **Background**: Simple Library is an exploratory full-stack playground designed to rebuild coding confidence and explore agent-assisted development.
+- **Direction**: Starts as a sandbox/exploration with an eye toward evolving into a portfolio-grade project.
+- **Development Principles & Agent Collaboration**:
+  - **Direct & Simple**: Keep solutions strictly focused on what was requested; refrain from doing work or refactors that are unnecessary to the task at hand.
+  - **Propose & Confirm First**: Proactive ideas, improvements, and recommended optional additions are welcomed, but **always propose and confirm them with the user before implementing**. Never silently bundle unrequested changes.
+  - **Keep Pages Alive & Interactable**: Favor the simplest solution that keeps the page interactable over heavy architectural changes; never unmount interactive controls (like search inputs) during background queries or state transitions.
+  - **Verification**: Verify every code change by running typecheck and build commands (`cd fe && bun run build`).
+
+---
+
+## 2. Tech Stack & Package Manager
+
+- **Package Manager**: [Bun](https://bun.sh) (uses `bun.lock`). Run scripts from the frontend workspace `fe/`.
+- **Frontend Core**: React 19, TypeScript 6 (in bundler mode), Vite 8.
+- **Routing**: `@tanstack/react-router` (file-based routing with `@tanstack/router-plugin/vite`).
+- **Server State / Data Fetching**: `@tanstack/react-query` v5.
+- **Data Table**: `@tanstack/react-table` v9 (manual pagination, sorting, and filtering).
+- **Styling & UI**: Tailwind CSS v4 (`@tailwindcss/vite`), Base UI (`@base-ui/react`), Shadcn UI components, and `lucide-react`.
+
+---
+
+## 3. Directory Layout
+
+```text
+simple-library/
+├── README.md               # High-level repo README
+├── AGENTS.md               # Agent instructions and project conventions (this file)
+└── fe/                     # Frontend Vite + React application
+    ├── index.html
+    ├── package.json
+    ├── tsconfig.json
+    ├── vite.config.ts
+    ├── components.json     # Shadcn UI configuration
+    └── src/
+        ├── main.tsx        # Application entrypoint & DOM mount
+        ├── router.tsx      # TanStack Router instance configuration
+        ├── routeTree.gen.ts # Auto-generated route tree
+        ├── styles.css      # Tailwind v4 styles and CSS variables
+        ├── data.ts         # Mock data, models (Book, BookFilter), and query resolvers
+        ├── hooks/          # Reusable React hooks (e.g. use-mobile.ts)
+        ├── lib/
+        │   ├── query.ts    # React Query queryOptions factories
+        │   └── utils.ts    # Styling & classnames helpers (cn)
+        ├── components/     # Application-level components (book-table.tsx, app-sidebar.tsx)
+        │   └── ui/         # Atomic UI primitives (button, table, alert-dialog, etc.)
+        └── routes/         # File-based routes
+            ├── __root.tsx  # Root route (QueryClientProvider, TanStack Devtools)
+            ├── _auth.tsx   # Authenticated layout with Sidebar & Inset
+            └── _auth/
+                └── index.tsx # Main dashboard / books table view
+```
+
+*(Note: A backend service such as `be/` is planned for future phases when replacing the mock data layer.)*
+
+---
+
+## 4. Build, Lint & Development Scripts
+
+All scripts must be executed inside the `fe/` directory using `bun`:
+
+| Command | Purpose |
+| :--- | :--- |
+| `cd fe && bun run dev` | Starts Vite dev server at `http://localhost:3000` |
+| `cd fe && bun run build` | Compiles TypeScript and runs production Vite build |
+| `cd fe && bun run preview` | Previews production build locally |
+| `cd fe && bun run generate-routes` | Generates `routeTree.gen.ts` via TanStack Router CLI |
+| `cd fe && bun run lint` | Lints project files with ESLint |
+| `cd fe && bun run format` | Runs Prettier with `--write` and ESLint with `--fix` |
+| `cd fe && bun run check` | Checks formatting compliance with Prettier |
+
+---
+
+## 5. Architectural & Coding Conventions
+
+### A. TypeScript & Module Imports
+- **Explicit Extensions Required**: `tsconfig.json` has `allowImportingTsExtensions: true` and `verbatimModuleSyntax: true`.
+  - Always include explicit extensions for local imports (e.g., `import { BookTable } from "#/components/book-table.tsx";`).
+  - Types must be imported using `import type { ... }` syntax.
+- **Path Aliases**:
+  - `#/*` points to `./src/*` (standard application alias).
+  - `@/*` points to `./src/*` (primarily used for shadcn UI component imports).
+
+### B. React Query & State Transitions
+- **Use `queryOptions`**: Export reusable query options functions in `fe/src/lib/query.ts` using `queryOptions({ ... })`.
+- **Preserve Previous Data**: For paginated or filtered views, always set `placeholderData: keepPreviousData`. This keeps current results rendered while new parameters fetch in the background.
+- **Prevent Focus Loss & Full-Page Flashing**:
+  - **Never** replace the full component tree when `isLoading` changes during a filter or pagination change.
+  - Only show full-page skeleton/loading states on initial load (`isPending && !data`).
+  - For background updates, apply subtle non-blocking indicators (e.g., `opacity-60 transition-opacity` on the table container).
+- **Fast Keystroke Handling**:
+  - Always decouple immediate input feedback from query triggering.
+  - Use React 19's `useDeferredValue` for search inputs to prevent spamming queries without losing local input responsiveness.
+
+### C. Tables, Pagination & Mock Data
+- **TanStack Table Manual Modes**:
+  - Tables connected to queries should use `manualFiltering: true`, `manualSorting: true`, and `manualPagination: true`.
+- **Array Mutation Safety**:
+  - When sorting or mutating mock collections in `data.ts`, **always clone first** (`let result = [...mockBooks]`) to prevent in-place mutation of in-memory data structures.
+- **0-Indexed Pagination**:
+  - Pagination slicing calculation: `start = pageIndex * pageSize`, `end = start + pageSize`. Do not add arbitrary offsets.
+  - Always reset `pageIndex` to `0` whenever a new search filter is applied.
+
+### D. UI & Styling
+- Built using **Tailwind CSS v4** `@theme` configuration with CSS variables.
+- Component library follows **Shadcn UI** conventions backed by `@base-ui/react` primitives.
+- All interactive actions (e.g., borrow buttons, row clicks) must respect event propagation boundaries (`e.stopPropagation()`) when placed inside clickable table rows.

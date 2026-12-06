@@ -13,10 +13,10 @@ export const Route = createFileRoute("/_auth/borrowing")({
 
 function StatusCell({ status }: { status?: BorrowingStatus }) {
   switch (status) {
-    case BorrowingStatus.Pending:
+    case BorrowingStatus.Requested:
       return (
         <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-500 ring-1 ring-amber-500/20 ring-inset">
-          Pending
+          Requested
         </span>
       );
     case BorrowingStatus.ReadyToPickUp:
@@ -31,7 +31,7 @@ function StatusCell({ status }: { status?: BorrowingStatus }) {
           Borrowed
         </span>
       );
-    case BorrowingStatus.Returnued:
+    case BorrowingStatus.Returned:
       return (
         <span className="inline-flex items-center rounded-md bg-zinc-500/10 px-2 py-1 text-xs font-medium text-zinc-400 ring-1 ring-zinc-500/20 ring-inset">
           Returned
@@ -41,6 +41,12 @@ function StatusCell({ status }: { status?: BorrowingStatus }) {
       return (
         <span className="inline-flex items-center rounded-md bg-rose-500/10 px-2 py-1 text-xs font-medium text-rose-500 ring-1 ring-rose-500/20 ring-inset">
           Overdue
+        </span>
+      );
+    case BorrowingStatus.Rejected:
+      return (
+        <span className="inline-flex items-center rounded-md bg-red-500/10 px-2 py-1 text-xs font-medium text-red-500 ring-1 ring-red-500/20 ring-inset">
+          Rejected
         </span>
       );
     default:

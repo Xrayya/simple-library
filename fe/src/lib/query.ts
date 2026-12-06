@@ -1,6 +1,9 @@
 import {
+  getAdminBorrowings,
   getBooks,
   getUserBorrowedBooks,
+  type AdminBorrowing,
+  type AdminBorrowingFilter,
   type Book,
   type BookFilter,
   type BorrowedBook,
@@ -55,6 +58,19 @@ export function userBorrowedBookListOptions(
       totalBookCount: number;
     }> => {
       return getUserBorrowedBooks(userId, filter);
+    },
+  });
+}
+
+export function adminBorrowingListOptions(filter?: AdminBorrowingFilter) {
+  return queryOptions({
+    queryKey: ["admin-borrowings", filter] as const,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<{
+      borrowings: AdminBorrowing[];
+      totalCount: number;
+    }> => {
+      return getAdminBorrowings(filter);
     },
   });
 }

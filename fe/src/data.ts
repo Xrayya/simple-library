@@ -373,11 +373,12 @@ export const mockUsers: User[] = [
 ];
 
 export enum BorrowingStatus {
-  Pending,
+  Requested,
   ReadyToPickUp,
   Borrowed,
-  Returnued,
+  Returned,
   Overdue,
+  Rejected,
 }
 
 export type Borrowing = {
@@ -385,6 +386,10 @@ export type Borrowing = {
   userId: string;
   bookId: string;
   status: BorrowingStatus;
+  requestDate: string;
+  borrowedDate?: string;
+  dueDate?: string;
+  returnedDate?: string;
 };
 
 export const mockBorrowings: Borrowing[] = [
@@ -392,61 +397,83 @@ export const mockBorrowings: Borrowing[] = [
     id: "br101",
     userId: "u101",
     bookId: "b101",
-    status: BorrowingStatus.Pending,
+    status: BorrowingStatus.Requested,
+    requestDate: "2026-12-05",
   },
   {
     id: "br102",
     userId: "u101",
     bookId: "b102",
     status: BorrowingStatus.ReadyToPickUp,
+    requestDate: "2026-12-04",
   },
   {
     id: "br103",
     userId: "u101",
     bookId: "b103",
     status: BorrowingStatus.Borrowed,
+    requestDate: "2026-12-01",
+    borrowedDate: "2026-12-02",
+    dueDate: "2026-12-09",
   },
   {
     id: "br104",
     userId: "u101",
     bookId: "b104",
-    status: BorrowingStatus.Returnued,
+    status: BorrowingStatus.Returned,
+    requestDate: "2026-11-20",
+    borrowedDate: "2026-11-21",
+    dueDate: "2026-11-28",
+    returnedDate: "2026-11-26",
   },
   {
     id: "br105",
     userId: "u101",
     bookId: "b105",
     status: BorrowingStatus.Overdue,
+    requestDate: "2026-11-10",
+    borrowedDate: "2026-11-11",
+    dueDate: "2026-11-18",
   },
   {
     id: "br106",
     userId: "u102",
     bookId: "b106",
-    status: BorrowingStatus.Pending,
+    status: BorrowingStatus.Requested,
+    requestDate: "2026-12-06",
   },
   {
     id: "br107",
     userId: "u102",
     bookId: "b107",
     status: BorrowingStatus.ReadyToPickUp,
+    requestDate: "2026-12-03",
   },
   {
     id: "br108",
     userId: "u101",
     bookId: "b108",
-    status: BorrowingStatus.Borrowed,
+    status: BorrowingStatus.Rejected,
+    requestDate: "2026-11-28",
   },
   {
     id: "br109",
     userId: "u102",
     bookId: "b109",
-    status: BorrowingStatus.Returnued,
+    status: BorrowingStatus.Returned,
+    requestDate: "2026-11-15",
+    borrowedDate: "2026-11-16",
+    dueDate: "2026-11-23",
+    returnedDate: "2026-11-22",
   },
   {
     id: "br110",
     userId: "u101",
     bookId: "b110",
     status: BorrowingStatus.Overdue,
+    requestDate: "2026-11-01",
+    borrowedDate: "2026-11-02",
+    dueDate: "2026-11-09",
   },
 ];
 
@@ -534,4 +561,125 @@ export function getUserBorrowedBooks(
   }
 
   return { books: result, totalBookCount };
+}
+
+export type AdminBorrowing = Borrowing & {
+  bookTitle: string;
+  bookPublisher: string;
+  userName: string;
+  userEmail: string;
+};
+
+export type AdminBorrowingFilter = {
+  searchString?: string;
+  pagination?: PaginationState;
+  sorting?: SortingState;
+};
+
+export function getAdminBorrowings(filter?: AdminBorrowingFilter): {
+  borrowings: AdminBorrowing[];
+  totalCount: number;
+} {
+  // Check overdue for any Borrowed items where dueDate < today
+  const today = new Date().toISOString().slice(0, 10);
+  for (const b of mockBorrowings) {
+    if (
+      b.status === BorrowingStatus.Borrowed &&
+      b.dueDate &&
+      b.dueDate < today
+    ) {
+      b.status = BorrowingStatus.Overdue;
+    }
+  }
+
+  let result: AdminBorrowing[] = mockBorrowings.map((b) => {
+    const book = mockBooks.find((bk) => bk.id === b.bookId);
+    const user = mockUsers.find((u) => u.id === b.userId);
+    return {
+      ...b,
+      bookTitle: book?.title ?? "Unknown Book",
+      bookPublisher: book?.publisher ?? "",
+      userName: user?.name ?? "Unknown User",
+      userEmail: user?.email ?? "",
+    };
+  });
+
+  if (filter?.searchString) {
+    const search = filter.searchString.toLowerCase();
+    result = result.filter(
+      (item) =>
+        item.bookTitle.toLowerCase().includes(search) ||
+        item.userName.toLowerCase().includes(search) ||
+        item.userEmail.toLowerCase().includes(search),
+    );
+  }
+
+  if (filter?.sorting) {
+    filter.sorting.forEach(({ id, desc }) => {
+      const orderFnString: (a: string, b: string) => number = desc
+        ? (a, b) => b.localeCompare(a)
+        : (a, b) => a.localeCompare(b);
+      const orderFnNumber: (a: number, b: number) => number = desc
+        ? (a, b) => b - a
+        : (a, b) => a - b;
+
+      switch (id) {
+        case "bookTitle":
+          result = result.sort((a, b) =>
+            orderFnString(a.bookTitle, b.bookTitle),
+          );
+          break;
+        case "userName":
+          result = result.sort((a, b) => orderFnString(a.userName, b.userName));
+          break;
+        case "requestDate":
+          result = result.sort((a, b) =>
+            orderFnString(a.requestDate, b.requestDate),
+          );
+          break;
+        case "dueDate":
+          result = result.sort((a, b) =>
+            orderFnString(a.dueDate ?? "", b.dueDate ?? ""),
+          );
+          break;
+        case "status":
+          result = result.sort((a, b) => orderFnNumber(a.status, b.status));
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  const totalCount = result.length;
+
+  if (filter?.pagination) {
+    const start = filter.pagination.pageIndex * filter.pagination.pageSize;
+    const end = start + filter.pagination.pageSize;
+    result = result.slice(start, end);
+  }
+
+  return { borrowings: result, totalCount };
+}
+
+export function updateBorrowingStatus(
+  borrowingId: string,
+  newStatus: BorrowingStatus,
+): Borrowing | undefined {
+  const borrowing = mockBorrowings.find((b) => b.id === borrowingId);
+  if (!borrowing) return undefined;
+
+  borrowing.status = newStatus;
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10);
+
+  if (newStatus === BorrowingStatus.Borrowed) {
+    borrowing.borrowedDate = dateStr;
+    const dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    borrowing.dueDate = dueDate.toISOString().slice(0, 10);
+  } else if (newStatus === BorrowingStatus.Returned) {
+    borrowing.returnedDate = dateStr;
+  }
+
+  return borrowing;
 }

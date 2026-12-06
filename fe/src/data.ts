@@ -521,6 +521,10 @@ export const mockBorrowings: Borrowing[] = [
 export type BorrowedBook = Book & {
   borrowingId: string;
   status: BorrowingStatus;
+  requestDate?: string;
+  borrowedDate?: string;
+  dueDate?: string;
+  returnedDate?: string;
 };
 
 export function getUserBorrowedBooks(
@@ -540,6 +544,10 @@ export function getUserBorrowedBooks(
         ...book,
         borrowingId: borrowing.id,
         status: borrowing.status,
+        requestDate: borrowing.requestDate,
+        borrowedDate: borrowing.borrowedDate,
+        dueDate: borrowing.dueDate,
+        returnedDate: borrowing.returnedDate,
       };
     })
     .filter((item): item is BorrowedBook => item !== null);

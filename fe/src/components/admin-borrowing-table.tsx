@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "#/components/ui/table.tsx";
 import { BorrowingStatus, type AdminBorrowing } from "#/data.ts";
+import { formatDate } from "#/lib/utils.ts";
 import { Link } from "@tanstack/react-router";
 import { Route as adminBookDetailRoute } from "#/routes/_auth/admin/books/$bookId.tsx";
 import { Route as adminUserDetailRoute } from "#/routes/_auth/admin/users/$userId.tsx";
@@ -258,6 +259,7 @@ export function AdminBorrowingTable({
         {
           accessorKey: "requestDate",
           header: "Requested Date",
+          cell: (info) => formatDate(info.row.original.requestDate),
         },
         {
           accessorKey: "dueDate",
@@ -271,7 +273,7 @@ export function AdminBorrowingTable({
               info.row.original.status === BorrowingStatus.Overdue;
             return (
               <span className={isOverdue ? "font-medium text-rose-500" : ""}>
-                {dueDate}
+                {formatDate(dueDate)}
               </span>
             );
           },

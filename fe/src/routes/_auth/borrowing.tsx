@@ -4,6 +4,7 @@ import { Input } from "#/components/ui/input.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { BorrowingStatus, type BorrowedBook } from "#/data.ts";
 import { userBorrowedBookListOptions } from "#/lib/query.ts";
+import { formatDate } from "#/lib/utils.ts";
 import { useSession } from "@hono/auth-js/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -141,6 +142,27 @@ function RouteComponent() {
                       status={(info.row.original as BorrowedBook).status}
                     />
                   ),
+                },
+                {
+                  id: "dueDate",
+                  header: "Due Date",
+                  cell: (info) => {
+                    const original = info.row.original as BorrowedBook;
+                    const dueDateStr = formatDate(original.dueDate);
+                    const isOverdue =
+                      original.status === BorrowingStatus.Overdue;
+                    return (
+                      <span
+                        className={
+                          isOverdue
+                            ? "font-medium text-rose-500 dark:text-rose-400"
+                            : "text-muted-foreground"
+                        }
+                      >
+                        {dueDateStr}
+                      </span>
+                    );
+                  },
                 },
               ]}
             />

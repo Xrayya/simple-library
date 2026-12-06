@@ -398,6 +398,22 @@ export type User = {
   role: UserRole;
 };
 
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  avatar: string;
+  activeLoansCount: number;
+};
+
+export type UserFilter = {
+  searchString?: string;
+  role?: number;
+  pagination?: PaginationState;
+  sorting?: SortingState;
+};
+
 export const mockUsers: User[] = [
   {
     id: "u101",

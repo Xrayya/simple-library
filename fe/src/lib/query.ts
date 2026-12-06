@@ -1,11 +1,13 @@
 import {
   type AdminBorrowing,
   type AdminBorrowingFilter,
+  type AdminUser,
   type Book,
   type BookFilter,
   type BorrowedBook,
   type Borrowing,
   type User,
+  type UserFilter,
 } from "#/data.ts";
 import { backend } from "#/lib/backend.ts";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
@@ -170,6 +172,44 @@ export function userActiveBorrowingsOptions(userId: string) {
 
       const data = await res.json();
       return data as Borrowing[];
+    },
+  });
+}
+
+export function adminUserListOptions(filter?: UserFilter) {
+  return queryOptions({
+    queryKey: ["admin-users", filter] as const,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<{ users: AdminUser[]; totalCount: number }> => {
+      const sorting = filter?.sorting?.[0];
+      const res = await backend.users.$get({
+        query: {
+          searchString: filter?.searchString || undefined,
+          role: filter?.role,
+          pageIndex: filter?.pagination?.pageIndex,
+          pageSize: filter?.pagination?.pageSize,
+          sortBy:
+            (sorting?.id as "name" | "email" | "role" | undefined) ?? "name",
+          sortDesc: sorting !== undefined ? String(sorting.desc) : undefined,
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch users");
+      }
+
+      const data = await res.json();
+      return {
+        users: data.users.map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          role: u.role,
+          avatar: u.avatar ?? "",
+          activeLoansCount: u.activeLoansCount,
+        })),
+        totalCount: data.totalCount,
+      };
     },
   });
 }

@@ -1,7 +1,20 @@
-import { and, asc, count, desc, eq, gt, gte, ilike, lte, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import { db } from "../db/db";
-import { books, type BookEntity } from "../db/schema";
-import { NotFoundError } from "../exceptions/base";
+import { books, borrowings, type BookEntity } from "../db/schema";
+import { ConflictError, NotFoundError } from "../exceptions/base";
 import {
   createBookSchema,
   type CreateBookInput,
@@ -137,10 +150,16 @@ export async function updateBook(
 ): Promise<BookEntity> {
   const existing = await getBookById(id);
 
+  const loanedCopies = existing.totalCopies - existing.availableCopies;
+  if (input.totalCopies !== undefined && input.totalCopies < loanedCopies) {
+    throw new ConflictError(
+      `Cannot reduce total copies to ${input.totalCopies} because ${loanedCopies} copies are currently loaned out`,
+    );
+  }
+
   const targetTotal = input.totalCopies ?? existing.totalCopies;
   let newAvailable = input.availableCopies;
   if (input.totalCopies !== undefined && input.availableCopies === undefined) {
-    const loanedCopies = existing.totalCopies - existing.availableCopies;
     newAvailable = Math.max(0, input.totalCopies - loanedCopies);
   } else if (newAvailable !== undefined) {
     newAvailable = Math.min(newAvailable, targetTotal);
@@ -179,6 +198,24 @@ export async function updateBook(
 
 export async function deleteBook(id: string): Promise<{ success: true }> {
   await getBookById(id);
+
+  const [activeBorrowing] = await db
+    .select({ id: borrowings.id })
+    .from(borrowings)
+    .where(
+      and(
+        eq(borrowings.bookId, id),
+        inArray(borrowings.status, [0, 1, 2, 4]),
+      ),
+    )
+    .limit(1);
+
+  if (activeBorrowing) {
+    throw new ConflictError(
+      "Cannot delete book while active loans or requests exist",
+    );
+  }
+
   await db.delete(books).where(eq(books.id, id));
   return { success: true };
 }

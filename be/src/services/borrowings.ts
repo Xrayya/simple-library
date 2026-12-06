@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, ilike, inArray, lt, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/db";
 import { books, borrowings, users } from "../db/schema";
 import { ConflictError, NotFoundError } from "../exceptions/base";
@@ -54,10 +54,6 @@ export async function borrowBook({
     throw new NotFoundError("Book not found");
   }
 
-  if (book.availableCopies <= 0) {
-    throw new ConflictError("No copies available for borrowing");
-  }
-
   // Active statuses: 0 (Requested), 1 (ReadyToPickUp), 2 (Borrowed), 4 (Overdue)
   const [existing] = await db
     .select()
@@ -75,14 +71,19 @@ export async function borrowBook({
     throw new ConflictError("You already have an active borrowing request or loan for this book");
   }
 
-  // Decrement available copies
-  await db
+  // Atomic decrement: only succeed if availableCopies > 0
+  const [updatedBook] = await db
     .update(books)
     .set({
-      availableCopies: book.availableCopies - 1,
+      availableCopies: sql`${books.availableCopies} - 1`,
       updatedAt: new Date(),
     })
-    .where(eq(books.id, bookId));
+    .where(and(eq(books.id, bookId), gt(books.availableCopies, 0)))
+    .returning();
+
+  if (!updatedBook) {
+    throw new ConflictError("No copies available for borrowing");
+  }
 
   // Insert borrowing
   const [newBorrowing] = await db
@@ -326,6 +327,21 @@ export async function updateBorrowingStatus(
 
   if (!borrowing) {
     throw new NotFoundError("Borrowing record not found");
+  }
+
+  const ALLOWED_TRANSITIONS: Record<number, number[]> = {
+    0: [1, 2, 5], // Requested -> ReadyToPickUp, Borrowed, Rejected
+    1: [2, 5], // ReadyToPickUp -> Borrowed, Rejected
+    2: [3, 4], // Borrowed -> Returned, Overdue
+    4: [3], // Overdue -> Returned
+    3: [], // Returned -> terminal
+    5: [], // Rejected -> terminal
+  };
+
+  if (!ALLOWED_TRANSITIONS[borrowing.status]?.includes(newStatus)) {
+    throw new ConflictError(
+      `Cannot transition borrowing from status ${borrowing.status} to ${newStatus}`,
+    );
   }
 
   const now = new Date();

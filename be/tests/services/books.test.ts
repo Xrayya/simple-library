@@ -6,8 +6,9 @@ import {
   updateBook,
   deleteBook,
 } from "../../src/services/books";
-import { NotFoundError } from "../../src/exceptions/base";
-import { cleanupTestData, createTestBook } from "../test-utils";
+import { NotFoundError, ConflictError } from "../../src/exceptions/base";
+import { cleanupTestData, createTestBook, createTestUser } from "../test-utils";
+import { borrowBook } from "../../src/services/borrowings";
 
 describe("Books Service", () => {
   const createdBookIds: string[] = [];
@@ -163,15 +164,40 @@ describe("Books Service", () => {
       const updated = await updateBook(book.id, { availableCopies: 10 });
       expect(updated.availableCopies).toBeLessThanOrEqual(updated.totalCopies);
     });
+
+    it("adversarial: should prevent shrinking totalCopies below currently loaned copies", async () => {
+      // 5 total copies, 1 available => 4 loaned out
+      const book = await createTestBook({ totalCopies: 5, availableCopies: 1 });
+      createdBookIds.push(book.id);
+
+      // Attempting to shrink totalCopies to 3 when 4 copies are currently on loan
+      await expect(
+        updateBook(book.id, { totalCopies: 3 }),
+      ).rejects.toThrow(ConflictError);
+    });
   });
 
   describe("deleteBook", () => {
-    it("should delete existing book", async () => {
+    it("should delete existing book when no active loans exist", async () => {
       const book = await createTestBook();
       const res = await deleteBook(book.id);
       expect(res.success).toBe(true);
 
       await expect(getBookById(book.id)).rejects.toThrow(NotFoundError);
+    });
+
+    it("adversarial: should prevent deleting a book that has active loans", async () => {
+      const user = await createTestUser();
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      // Create an active loan
+      await borrowBook({ userId: user.id, bookId: book.id });
+
+      // Attempting to delete book while active loan exists
+      await expect(deleteBook(book.id)).rejects.toThrow(ConflictError);
+
+      await cleanupTestData({ userIds: [user.id] });
     });
 
     it("should throw NotFoundError when deleting non-existent book", async () => {

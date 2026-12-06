@@ -113,6 +113,7 @@ describe("Borrowings Service", () => {
       // First borrowing -> Returned
       const b1 = await borrowBook({ userId: testUser.id, bookId: book.id });
       createdBorrowingIds.push(b1.id);
+      await updateBorrowingStatus(b1.id, 2); // Borrowed
       await updateBorrowingStatus(b1.id, 3); // Returned
 
       // Now user should be permitted to borrow again
@@ -219,7 +220,8 @@ describe("Borrowings Service", () => {
 
       expect((await getBookById(book.id)).availableCopies).toBe(0);
 
-      // Return b1: availableCopies becomes 1. b2 is STILL active.
+      // Transition b1 to Borrowed then Returned: availableCopies becomes 1. b2 is STILL active.
+      await updateBorrowingStatus(b1.id, 2);
       await updateBorrowingStatus(b1.id, 3);
       expect((await getBookById(book.id)).availableCopies).toBe(1);
 
@@ -248,7 +250,8 @@ describe("Borrowings Service", () => {
       const b2 = await borrowBook({ userId: user2.id, bookId: book.id });
       createdBorrowingIds.push(b1.id, b2.id);
 
-      // Return b1
+      // Transition b1 to Borrowed then Returned
+      await updateBorrowingStatus(b1.id, 2);
       await updateBorrowingStatus(b1.id, 3);
       expect((await getBookById(book.id)).availableCopies).toBe(1);
 
@@ -286,6 +289,58 @@ describe("Borrowings Service", () => {
       const check = await getBookById(book.id);
       expect(check.availableCopies).toBe(1);
       expect(check.availableCopies).toBeLessThanOrEqual(check.totalCopies);
+    });
+
+    it("adversarial: concurrent borrow attempts must never cause negative availableCopies (overselling)", async () => {
+      // 1 copy available, 2 users trying to borrow simultaneously
+      const user2 = await createTestUser();
+      createdUserIds.push(user2.id);
+
+      const book = await createTestBook({ totalCopies: 1, availableCopies: 1 });
+      createdBookIds.push(book.id);
+
+      const results = await Promise.allSettled([
+        borrowBook({ userId: testUser.id, bookId: book.id }),
+        borrowBook({ userId: user2.id, bookId: book.id }),
+      ]);
+
+      const fulfilled = results.filter((r) => r.status === "fulfilled");
+      const rejected = results.filter((r) => r.status === "rejected");
+
+      for (const f of fulfilled) {
+        if (f.status === "fulfilled") {
+          createdBorrowingIds.push(f.value.id);
+        }
+      }
+
+      // Exactly 1 must succeed, 1 must fail
+      expect(fulfilled.length).toBe(1);
+      expect(rejected.length).toBe(1);
+
+      const checkBook = await getBookById(book.id);
+      expect(checkBook.availableCopies).toBe(0);
+    });
+
+    it("adversarial: illegal state transitions must be rejected with ConflictError", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const b = await borrowBook({ userId: testUser.id, bookId: book.id });
+      createdBorrowingIds.push(b.id);
+
+      // 1. Cannot jump directly from Requested (0) to Returned (3) without ever being Borrowed
+      await expect(updateBorrowingStatus(b.id, 3)).rejects.toThrow(ConflictError);
+
+      // Transition properly: Requested (0) -> ReadyToPickUp (1) -> Borrowed (2) -> Returned (3)
+      await updateBorrowingStatus(b.id, 1);
+      await updateBorrowingStatus(b.id, 2);
+      await updateBorrowingStatus(b.id, 3);
+
+      // 2. Cannot transition backwards from terminal Returned (3) to Borrowed (2)
+      await expect(updateBorrowingStatus(b.id, 2)).rejects.toThrow(ConflictError);
+
+      // 3. Cannot transition backwards from terminal Returned (3) to ReadyToPickUp (1)
+      await expect(updateBorrowingStatus(b.id, 1)).rejects.toThrow(ConflictError);
     });
   });
 

@@ -269,3 +269,46 @@ export const validateQueryRequest = <
   );
 };
 
+export const validateParamAndQueryRequest = <
+  TJson extends ZodRawShape = {},
+  TQuery extends ZodRawShape = {},
+  THeader extends ZodRawShape = {},
+  TParams extends ZodRawShape = {},
+  TCookie extends ZodRawShape = {},
+  TForm extends ZodRawShape = {},
+>(
+  schema: BaseRequestSchema<TJson, TQuery, THeader, TParams, TCookie, TForm>,
+) => {
+  return handlersFactory.createHandlers(
+    validator("param", (value, _) => {
+      const result = schema.param?.safeParse(value);
+      if (!result?.success) {
+        throw new InvalidRequestError(
+          "url parameter",
+          result?.error.issues.map(({ path, message, code }) => ({
+            property: path.join("."),
+            code,
+            message,
+          })),
+        );
+      }
+      return result?.data;
+    }),
+    validator("query", (value, _) => {
+      const result = schema.query?.safeParse(value);
+      if (!result?.success) {
+        throw new InvalidRequestError(
+          "query parameter",
+          result?.error.issues.map(({ path, message, code }) => ({
+            property: path.join("."),
+            code,
+            message,
+          })),
+        );
+      }
+      return result?.data;
+    }),
+  );
+};
+
+

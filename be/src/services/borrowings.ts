@@ -1,0 +1,390 @@
+import { and, asc, count, desc, eq, gt, ilike, inArray, lt, or, type SQL } from "drizzle-orm";
+import { db } from "../db/db";
+import { books, borrowings, users } from "../db/schema";
+import { ConflictError, NotFoundError } from "../exceptions/base";
+
+export type AdminBorrowingResult = {
+  id: string;
+  userId: string;
+  bookId: string;
+  status: number;
+  requestDate: string;
+  borrowedDate?: string;
+  dueDate?: string;
+  returnedDate?: string;
+  bookTitle: string;
+  bookPublisher: string;
+  userName: string;
+  userEmail: string;
+};
+
+export type BorrowedBookResult = {
+  id: string;
+  title: string;
+  publisher: string;
+  year: number;
+  edition: number;
+  description: string;
+  categoryName: string;
+  coverUrl: string;
+  totalCopies: number;
+  availableCopies: number;
+  borrowingId: string;
+  status: number;
+};
+
+// Check and mark overdue borrowings
+async function updateOverdueBorrowings() {
+  const now = new Date();
+  await db
+    .update(borrowings)
+    .set({ status: 4, updatedAt: now })
+    .where(and(eq(borrowings.status, 2), lt(borrowings.dueDate, now)));
+}
+
+export async function borrowBook({
+  userId,
+  bookId,
+}: {
+  userId: string;
+  bookId: string;
+}) {
+  const [book] = await db.select().from(books).where(eq(books.id, bookId)).limit(1);
+  if (!book) {
+    throw new NotFoundError("Book not found");
+  }
+
+  if (book.availableCopies <= 0) {
+    throw new ConflictError("No copies available for borrowing");
+  }
+
+  // Active statuses: 0 (Requested), 1 (ReadyToPickUp), 2 (Borrowed), 4 (Overdue)
+  const [existing] = await db
+    .select()
+    .from(borrowings)
+    .where(
+      and(
+        eq(borrowings.userId, userId),
+        eq(borrowings.bookId, bookId),
+        inArray(borrowings.status, [0, 1, 2, 4]),
+      ),
+    )
+    .limit(1);
+
+  if (existing) {
+    throw new ConflictError("You already have an active borrowing request or loan for this book");
+  }
+
+  // Decrement available copies
+  await db
+    .update(books)
+    .set({
+      availableCopies: book.availableCopies - 1,
+      updatedAt: new Date(),
+    })
+    .where(eq(books.id, bookId));
+
+  // Insert borrowing
+  const [newBorrowing] = await db
+    .insert(borrowings)
+    .values({
+      userId,
+      bookId,
+      status: 0, // Requested
+      requestDate: new Date(),
+    })
+    .returning();
+
+  return newBorrowing;
+}
+
+export async function getUserActiveBorrowings(userId: string) {
+  await updateOverdueBorrowings();
+  const rows = await db
+    .select()
+    .from(borrowings)
+    .where(
+      and(
+        eq(borrowings.userId, userId),
+        inArray(borrowings.status, [0, 1, 2, 4]),
+      ),
+    );
+
+  return rows.map((b) => ({
+    id: b.id,
+    userId: b.userId,
+    bookId: b.bookId,
+    status: b.status,
+    requestDate: b.requestDate.toISOString().slice(0, 10),
+    borrowedDate: b.borrowedDate?.toISOString().slice(0, 10),
+    dueDate: b.dueDate?.toISOString().slice(0, 10),
+    returnedDate: b.returnedDate?.toISOString().slice(0, 10),
+  }));
+}
+
+export async function getUserBorrowedBooks(
+  userId: string,
+  query?: {
+    searchString?: string;
+    pageIndex?: number;
+    pageSize?: number;
+    sortBy?: string;
+    sortDesc?: boolean;
+  },
+): Promise<{ books: BorrowedBookResult[]; totalBookCount: number }> {
+  await updateOverdueBorrowings();
+
+  const conditions: SQL[] = [eq(borrowings.userId, userId)];
+
+  if (query?.searchString) {
+    const term = `%${query.searchString.trim()}%`;
+    conditions.push(or(ilike(books.title, term), ilike(books.description, term))!);
+  }
+
+  const whereCondition = and(...conditions);
+
+  const [countResult] = await db
+    .select({ total: count() })
+    .from(borrowings)
+    .innerJoin(books, eq(borrowings.bookId, books.id))
+    .where(whereCondition);
+
+  const totalBookCount = Number(countResult?.total ?? 0);
+
+  let orderClause = desc(borrowings.requestDate);
+  if (query?.sortBy) {
+    const isDesc = Boolean(query.sortDesc);
+    switch (query.sortBy) {
+      case "title":
+        orderClause = isDesc ? desc(books.title) : asc(books.title);
+        break;
+      case "year":
+        orderClause = isDesc ? desc(books.year) : asc(books.year);
+        break;
+      case "status":
+        orderClause = isDesc ? desc(borrowings.status) : asc(borrowings.status);
+        break;
+      default:
+        orderClause = isDesc ? desc(borrowings.requestDate) : asc(borrowings.requestDate);
+        break;
+    }
+  }
+
+  const pageIndex = query?.pageIndex ?? 0;
+  const pageSize = query?.pageSize ?? 10;
+
+  const rows = await db
+    .select({
+      id: books.id,
+      title: books.title,
+      publisher: books.publisher,
+      year: books.year,
+      edition: books.edition,
+      description: books.description,
+      categoryName: books.categoryName,
+      coverUrl: books.coverUrl,
+      totalCopies: books.totalCopies,
+      availableCopies: books.availableCopies,
+      borrowingId: borrowings.id,
+      status: borrowings.status,
+    })
+    .from(borrowings)
+    .innerJoin(books, eq(borrowings.bookId, books.id))
+    .where(whereCondition)
+    .orderBy(orderClause)
+    .limit(pageSize)
+    .offset(pageIndex * pageSize);
+
+  return {
+    books: rows.map((r) => ({
+      ...r,
+      coverUrl: r.coverUrl ?? "",
+    })),
+    totalBookCount,
+  };
+}
+
+export async function getAdminBorrowings(query?: {
+  userId?: string;
+  bookId?: string;
+  status?: number;
+  searchString?: string;
+  pageIndex?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDesc?: boolean;
+}): Promise<{ borrowings: AdminBorrowingResult[]; totalCount: number }> {
+  await updateOverdueBorrowings();
+
+  const conditions: SQL[] = [];
+
+  if (query?.userId) {
+    conditions.push(eq(borrowings.userId, query.userId));
+  }
+
+  if (query?.bookId) {
+    conditions.push(eq(borrowings.bookId, query.bookId));
+  }
+
+  if (query?.status !== undefined) {
+    conditions.push(eq(borrowings.status, query.status));
+  }
+
+  if (query?.searchString) {
+    const term = `%${query.searchString.trim()}%`;
+    conditions.push(
+      or(
+        ilike(books.title, term),
+        ilike(users.name, term),
+        ilike(users.email, term),
+      )!,
+    );
+  }
+
+  const whereCondition = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const [countResult] = await db
+    .select({ total: count() })
+    .from(borrowings)
+    .innerJoin(books, eq(borrowings.bookId, books.id))
+    .innerJoin(users, eq(borrowings.userId, users.id))
+    .where(whereCondition);
+
+  const totalCount = Number(countResult?.total ?? 0);
+
+  let orderClause = desc(borrowings.requestDate);
+  if (query?.sortBy) {
+    const isDesc = Boolean(query.sortDesc);
+    switch (query.sortBy) {
+      case "bookTitle":
+        orderClause = isDesc ? desc(books.title) : asc(books.title);
+        break;
+      case "userName":
+        orderClause = isDesc ? desc(users.name) : asc(users.name);
+        break;
+      case "status":
+        orderClause = isDesc ? desc(borrowings.status) : asc(borrowings.status);
+        break;
+      case "requestDate":
+        orderClause = isDesc ? desc(borrowings.requestDate) : asc(borrowings.requestDate);
+        break;
+      default:
+        orderClause = isDesc ? desc(borrowings.requestDate) : asc(borrowings.requestDate);
+        break;
+    }
+  }
+
+  const pageIndex = query?.pageIndex ?? 0;
+  const pageSize = query?.pageSize ?? 10;
+
+  const rows = await db
+    .select({
+      id: borrowings.id,
+      userId: borrowings.userId,
+      bookId: borrowings.bookId,
+      status: borrowings.status,
+      requestDate: borrowings.requestDate,
+      borrowedDate: borrowings.borrowedDate,
+      dueDate: borrowings.dueDate,
+      returnedDate: borrowings.returnedDate,
+      bookTitle: books.title,
+      bookPublisher: books.publisher,
+      userName: users.name,
+      userEmail: users.email,
+    })
+    .from(borrowings)
+    .innerJoin(books, eq(borrowings.bookId, books.id))
+    .innerJoin(users, eq(borrowings.userId, users.id))
+    .where(whereCondition)
+    .orderBy(orderClause)
+    .limit(pageSize)
+    .offset(pageIndex * pageSize);
+
+  return {
+    borrowings: rows.map((r) => ({
+      ...r,
+      userName: r.userName || "Unknown User",
+      userEmail: r.userEmail || "",
+      requestDate: r.requestDate.toISOString().slice(0, 10),
+      borrowedDate: r.borrowedDate?.toISOString().slice(0, 10),
+      dueDate: r.dueDate?.toISOString().slice(0, 10),
+      returnedDate: r.returnedDate?.toISOString().slice(0, 10),
+    })),
+    totalCount,
+  };
+}
+
+export async function updateBorrowingStatus(
+  borrowingId: string,
+  newStatus: number,
+) {
+  const [borrowing] = await db
+    .select()
+    .from(borrowings)
+    .where(eq(borrowings.id, borrowingId))
+    .limit(1);
+
+  if (!borrowing) {
+    throw new NotFoundError("Borrowing record not found");
+  }
+
+  const now = new Date();
+  const updateData: Partial<typeof borrowings.$inferInsert> = {
+    status: newStatus,
+    updatedAt: now,
+  };
+
+  // Status transitions
+  // 2: Borrowed -> set borrowedDate & dueDate (7 days from now)
+  if (newStatus === 2) {
+    updateData.borrowedDate = now;
+    updateData.dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  } else if (newStatus === 3) {
+    // 3: Returned -> set returnedDate and return 1 copy to book
+    updateData.returnedDate = now;
+    const [book] = await db
+      .select()
+      .from(books)
+      .where(eq(books.id, borrowing.bookId))
+      .limit(1);
+    if (book && book.availableCopies < book.totalCopies) {
+      await db
+        .update(books)
+        .set({
+          availableCopies: book.availableCopies + 1,
+          updatedAt: now,
+        })
+        .where(eq(books.id, book.id));
+    }
+  } else if (newStatus === 5) {
+    // 5: Rejected -> return 1 copy to book if previously active
+    const [book] = await db
+      .select()
+      .from(books)
+      .where(eq(books.id, borrowing.bookId))
+      .limit(1);
+    if (book && book.availableCopies < book.totalCopies) {
+      await db
+        .update(books)
+        .set({
+          availableCopies: book.availableCopies + 1,
+          updatedAt: now,
+        })
+        .where(eq(books.id, book.id));
+    }
+  }
+
+  const [updated] = await db
+    .update(borrowings)
+    .set(updateData)
+    .where(eq(borrowings.id, borrowingId))
+    .returning();
+
+  return {
+    ...updated,
+    requestDate: updated.requestDate.toISOString().slice(0, 10),
+    borrowedDate: updated.borrowedDate?.toISOString().slice(0, 10),
+    dueDate: updated.dueDate?.toISOString().slice(0, 10),
+    returnedDate: updated.returnedDate?.toISOString().slice(0, 10),
+  };
+}

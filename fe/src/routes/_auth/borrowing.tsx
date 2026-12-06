@@ -1,12 +1,26 @@
 import { BookTable } from "#/components/book-table.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "#/components/ui/alert-dialog.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
+import { Button } from "#/components/ui/button.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
+import { toast } from "#/components/ui/toast.tsx";
 import { BorrowingStatus, type BorrowedBook } from "#/data.ts";
+import { backend } from "#/lib/backend.ts";
 import { userBorrowedBookListOptions } from "#/lib/query.ts";
 import { formatDate } from "#/lib/utils.ts";
 import { useSession } from "@hono/auth-js/react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
 import { useDeferredValue, useState } from "react";
@@ -63,6 +77,48 @@ function RouteComponent() {
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([]);
+
+  const queryClient = useQueryClient();
+  const [cancellingBorrowingId, setCancellingBorrowingId] = useState<
+    string | null
+  >(null);
+
+  const cancelMutation = useMutation({
+    mutationFn: async (borrowingId: string) => {
+      setCancellingBorrowingId(borrowingId);
+      const res = await backend.borrowings[":borrowingId"].cancel.$post({
+        param: { borrowingId },
+      });
+
+      if (!res.ok) {
+        const payload = (await res.json()) as {
+          error?: { message?: string };
+        };
+        throw new Error(
+          payload?.error?.message || "Failed to cancel borrowing request",
+        );
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      toast.add({
+        type: "success",
+        description: "Borrowing request cancelled successfully",
+      });
+      setCancellingBorrowingId(null);
+      queryClient.invalidateQueries({ queryKey: ["borrowed-books"] });
+      queryClient.invalidateQueries({ queryKey: ["user-active-borrowings"] });
+      queryClient.invalidateQueries({ queryKey: ["books"] });
+    },
+    onError: (err: Error) => {
+      toast.add({
+        type: "error",
+        description: err.message || "Failed to cancel borrowing request",
+      });
+      setCancellingBorrowingId(null);
+    },
+  });
 
   const { data, isPending, isFetching, isPlaceholderData, error } = useQuery({
     ...userBorrowedBookListOptions(userId ?? "", {
@@ -161,6 +217,71 @@ function RouteComponent() {
                       >
                         {dueDateStr}
                       </span>
+                    );
+                  },
+                },
+                {
+                  id: "actions",
+                  header: "Actions",
+                  cell: (info) => {
+                    const original = info.row.original as BorrowedBook;
+                    if (original.status === BorrowingStatus.Requested) {
+                      const isCancelling =
+                        cancelMutation.isPending &&
+                        cancellingBorrowingId === original.borrowingId;
+                      return (
+                        <AlertDialog>
+                          <AlertDialogTrigger
+                            render={
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                onClick={(e) => e.stopPropagation()}
+                                disabled={cancelMutation.isPending}
+                              >
+                                {isCancelling
+                                  ? "Cancelling..."
+                                  : "Cancel Request"}
+                              </Button>
+                            }
+                          />
+                          <AlertDialogContent
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>
+                                Cancel Borrowing Request
+                              </AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to cancel your request for
+                                &ldquo;
+                                {original.title}&rdquo;? The reserved copy will
+                                immediately be made available to other patrons.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>
+                                Keep Request
+                              </AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                onClick={() =>
+                                  cancelMutation.mutate(original.borrowingId)
+                                }
+                                disabled={cancelMutation.isPending}
+                              >
+                                {isCancelling
+                                  ? "Cancelling..."
+                                  : "Yes, Cancel Request"}
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      );
+                    }
+                    return (
+                      <span className="text-xs text-muted-foreground">—</span>
                     );
                   },
                 },

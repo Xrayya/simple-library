@@ -1,0 +1,56 @@
+import { db } from "../src/db/db";
+import { books, borrowings, users } from "../src/db/schema";
+import { inArray } from "drizzle-orm";
+
+export async function createTestUser(override?: Partial<typeof users.$inferInsert>) {
+  const uniqueId = crypto.randomUUID();
+  const [user] = await db
+    .insert(users)
+    .values({
+      name: `Test User ${uniqueId.slice(0, 8)}`,
+      email: `test-${uniqueId}@example.com`,
+      role: 0,
+      ...override,
+    })
+    .returning();
+  return user;
+}
+
+export async function createTestBook(override?: Partial<typeof books.$inferInsert>) {
+  const uniqueId = crypto.randomUUID();
+  const total = override?.totalCopies ?? 3;
+  const available = override?.availableCopies ?? total;
+  const [book] = await db
+    .insert(books)
+    .values({
+      title: `Test Book ${uniqueId.slice(0, 8)}`,
+      publisher: "Test Publisher",
+      year: 2024,
+      edition: 1,
+      description: "A test book description",
+      categoryName: "Technology",
+      totalCopies: total,
+      availableCopies: available,
+      ...override,
+    })
+    .returning();
+  return book;
+}
+
+export async function cleanupTestData(params: {
+  userIds?: string[];
+  bookIds?: string[];
+  borrowingIds?: string[];
+}) {
+  if (params.borrowingIds && params.borrowingIds.length > 0) {
+    await db.delete(borrowings).where(inArray(borrowings.id, params.borrowingIds));
+  }
+  if (params.bookIds && params.bookIds.length > 0) {
+    await db.delete(borrowings).where(inArray(borrowings.bookId, params.bookIds));
+    await db.delete(books).where(inArray(books.id, params.bookIds));
+  }
+  if (params.userIds && params.userIds.length > 0) {
+    await db.delete(borrowings).where(inArray(borrowings.userId, params.userIds));
+    await db.delete(users).where(inArray(users.id, params.userIds));
+  }
+}

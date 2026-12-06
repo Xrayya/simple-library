@@ -35,12 +35,11 @@ import {
   bookCategories,
   BorrowingStatus,
   canDeleteBook,
-  deleteBook,
-  updateBook,
   updateBorrowingStatus,
   type Book,
   type UpdateBookInput,
 } from "#/data.ts";
+import { backend } from "#/lib/backend.ts";
 import {
   adminBookDetailOptions,
   adminBorrowingListOptions,
@@ -78,12 +77,28 @@ function EditBookDialog({
 
   const mutation = useMutation({
     mutationFn: async (data: UpdateBookInput) => {
-      return updateBook(book.id, data);
+      const res = await backend.books[":bookId"].$put({
+        param: { bookId: book.id },
+        json: {
+          title: data.title,
+          categoryName: data.categoryName,
+          publisher: data.publisher,
+          year: data.year,
+          edition: data.edition,
+          totalCopies: data.totalCopies,
+          description: data.description,
+          coverUrl: data.coverUrl || undefined,
+        },
+      });
+      if (!res.ok) {
+        throw new Error("Failed to update book");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["books"] });
       queryClient.invalidateQueries({
-        queryKey: ["admin-book-detail", book.id],
+        queryKey: ["admin-book", book.id],
       });
       onOpenChange(false);
     },
@@ -319,11 +334,13 @@ function DeleteBookDialog({
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const res = deleteBook(book.id);
-      if (!res.success) {
-        throw new Error(res.error || "Failed to delete book");
+      const res = await backend.books[":bookId"].$delete({
+        param: { bookId: book.id },
+      });
+      if (!res.ok) {
+        throw new Error("Failed to delete book");
       }
-      return res;
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["books"] });

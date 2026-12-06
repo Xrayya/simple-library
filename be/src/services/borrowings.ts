@@ -31,16 +31,23 @@ export type BorrowedBookResult = {
   availableCopies: number;
   borrowingId: string;
   status: number;
+  requestDate: string;
+  borrowedDate?: string;
+  dueDate?: string;
+  returnedDate?: string;
 };
 
 // Check and mark overdue borrowings
-async function updateOverdueBorrowings() {
+async function updateOverdueBorrowings(tx?: any) {
+  const executor = tx || db;
   const now = new Date();
-  await db
+  await executor
     .update(borrowings)
     .set({ status: 4, updatedAt: now })
     .where(and(eq(borrowings.status, 2), lt(borrowings.dueDate, now)));
 }
+
+export const MAX_ACTIVE_LOANS_PER_USER = 5;
 
 export async function borrowBook({
   userId,
@@ -49,54 +56,88 @@ export async function borrowBook({
   userId: string;
   bookId: string;
 }) {
-  const [book] = await db.select().from(books).where(eq(books.id, bookId)).limit(1);
-  if (!book) {
-    throw new NotFoundError("Book not found");
-  }
+  return await db.transaction(async (tx) => {
+    await updateOverdueBorrowings(tx);
 
-  // Active statuses: 0 (Requested), 1 (ReadyToPickUp), 2 (Borrowed), 4 (Overdue)
-  const [existing] = await db
-    .select()
-    .from(borrowings)
-    .where(
-      and(
-        eq(borrowings.userId, userId),
-        eq(borrowings.bookId, bookId),
-        inArray(borrowings.status, [0, 1, 2, 4]),
-      ),
-    )
-    .limit(1);
+    const [book] = await tx
+      .select()
+      .from(books)
+      .where(eq(books.id, bookId))
+      .limit(1);
+    if (!book) {
+      throw new NotFoundError("Book not found");
+    }
 
-  if (existing) {
-    throw new ConflictError("You already have an active borrowing request or loan for this book");
-  }
+    // Active statuses: 0 (Requested), 1 (ReadyToPickUp), 2 (Borrowed), 4 (Overdue)
+    const userActiveBorrowings = await tx
+      .select()
+      .from(borrowings)
+      .where(
+        and(
+          eq(borrowings.userId, userId),
+          inArray(borrowings.status, [0, 1, 2, 4]),
+        ),
+      );
 
-  // Atomic decrement: only succeed if availableCopies > 0
-  const [updatedBook] = await db
-    .update(books)
-    .set({
-      availableCopies: sql`${books.availableCopies} - 1`,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(books.id, bookId), gt(books.availableCopies, 0)))
-    .returning();
+    const hasOverdue = userActiveBorrowings.some((b) => b.status === 4);
+    if (hasOverdue) {
+      throw new ConflictError(
+        "You have overdue books. Please return all overdue books before borrowing new ones.",
+      );
+    }
 
-  if (!updatedBook) {
-    throw new ConflictError("No copies available for borrowing");
-  }
+    if (userActiveBorrowings.length >= MAX_ACTIVE_LOANS_PER_USER) {
+      throw new ConflictError(
+        `You have reached the maximum allowed active loans (${MAX_ACTIVE_LOANS_PER_USER} books). Please return a book before requesting another.`,
+      );
+    }
 
-  // Insert borrowing
-  const [newBorrowing] = await db
-    .insert(borrowings)
-    .values({
-      userId,
-      bookId,
-      status: 0, // Requested
-      requestDate: new Date(),
-    })
-    .returning();
+    const hasSameBook = userActiveBorrowings.some((b) => b.bookId === bookId);
+    if (hasSameBook) {
+      throw new ConflictError(
+        "You already have an active borrowing request or loan for this book",
+      );
+    }
 
-  return newBorrowing;
+    // Atomic decrement: only succeed if availableCopies > 0
+    const [updatedBook] = await tx
+      .update(books)
+      .set({
+        availableCopies: sql`${books.availableCopies} - 1`,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(books.id, bookId), gt(books.availableCopies, 0)))
+      .returning();
+
+    if (!updatedBook) {
+      throw new ConflictError("No copies available for borrowing");
+    }
+
+    // Insert borrowing with partial unique index race guard
+    try {
+      const [newBorrowing] = await tx
+        .insert(borrowings)
+        .values({
+          userId,
+          bookId,
+          status: 0, // Requested
+          requestDate: new Date(),
+        })
+        .returning();
+
+      return newBorrowing;
+    } catch (err: any) {
+      if (
+        err?.code === "23505" ||
+        err?.message?.includes("unique_active_user_book_borrowing")
+      ) {
+        throw new ConflictError(
+          "You already have an active borrowing request or loan for this book",
+        );
+      }
+      throw err;
+    }
+  });
 }
 
 export async function getUserActiveBorrowings(userId: string) {
@@ -116,10 +157,10 @@ export async function getUserActiveBorrowings(userId: string) {
     userId: b.userId,
     bookId: b.bookId,
     status: b.status,
-    requestDate: b.requestDate.toISOString().slice(0, 10),
-    borrowedDate: b.borrowedDate?.toISOString().slice(0, 10),
-    dueDate: b.dueDate?.toISOString().slice(0, 10),
-    returnedDate: b.returnedDate?.toISOString().slice(0, 10),
+    requestDate: b.requestDate.toISOString(),
+    borrowedDate: b.borrowedDate?.toISOString() ?? undefined,
+    dueDate: b.dueDate?.toISOString() ?? undefined,
+    returnedDate: b.returnedDate?.toISOString() ?? undefined,
   }));
 }
 
@@ -188,6 +229,10 @@ export async function getUserBorrowedBooks(
       availableCopies: books.availableCopies,
       borrowingId: borrowings.id,
       status: borrowings.status,
+      requestDate: borrowings.requestDate,
+      borrowedDate: borrowings.borrowedDate,
+      dueDate: borrowings.dueDate,
+      returnedDate: borrowings.returnedDate,
     })
     .from(borrowings)
     .innerJoin(books, eq(borrowings.bookId, books.id))
@@ -200,6 +245,10 @@ export async function getUserBorrowedBooks(
     books: rows.map((r) => ({
       ...r,
       coverUrl: r.coverUrl ?? "",
+      requestDate: r.requestDate.toISOString(),
+      borrowedDate: r.borrowedDate?.toISOString() ?? undefined,
+      dueDate: r.dueDate?.toISOString() ?? undefined,
+      returnedDate: r.returnedDate?.toISOString() ?? undefined,
     })),
     totalBookCount,
   };
@@ -306,10 +355,10 @@ export async function getAdminBorrowings(query?: {
       ...r,
       userName: r.userName || "Unknown User",
       userEmail: r.userEmail || "",
-      requestDate: r.requestDate.toISOString().slice(0, 10),
-      borrowedDate: r.borrowedDate?.toISOString().slice(0, 10),
-      dueDate: r.dueDate?.toISOString().slice(0, 10),
-      returnedDate: r.returnedDate?.toISOString().slice(0, 10),
+      requestDate: r.requestDate.toISOString(),
+      borrowedDate: r.borrowedDate?.toISOString() ?? undefined,
+      dueDate: r.dueDate?.toISOString() ?? undefined,
+      returnedDate: r.returnedDate?.toISOString() ?? undefined,
     })),
     totalCount,
   };
@@ -319,94 +368,92 @@ export async function updateBorrowingStatus(
   borrowingId: string,
   newStatus: number,
 ) {
-  const [borrowing] = await db
-    .select()
-    .from(borrowings)
-    .where(eq(borrowings.id, borrowingId))
-    .limit(1);
+  return await db.transaction(async (tx) => {
+    const [borrowing] = await tx
+      .select()
+      .from(borrowings)
+      .where(eq(borrowings.id, borrowingId))
+      .limit(1);
 
-  if (!borrowing) {
-    throw new NotFoundError("Borrowing record not found");
-  }
+    if (!borrowing) {
+      throw new NotFoundError("Borrowing record not found");
+    }
 
-  const ALLOWED_TRANSITIONS: Record<number, number[]> = {
-    0: [1, 2, 5], // Requested -> ReadyToPickUp, Borrowed, Rejected
-    1: [2, 5], // ReadyToPickUp -> Borrowed, Rejected
-    2: [3, 4], // Borrowed -> Returned, Overdue
-    4: [3], // Overdue -> Returned
-    3: [], // Returned -> terminal
-    5: [], // Rejected -> terminal
-  };
+    const ALLOWED_TRANSITIONS: Record<number, number[]> = {
+      0: [1, 2, 5], // Requested -> ReadyToPickUp, Borrowed, Rejected
+      1: [2, 5], // ReadyToPickUp -> Borrowed, Rejected
+      2: [3, 4], // Borrowed -> Returned, Overdue
+      4: [3], // Overdue -> Returned
+      3: [], // Returned -> terminal
+      5: [], // Rejected -> terminal
+    };
 
-  if (!ALLOWED_TRANSITIONS[borrowing.status]?.includes(newStatus)) {
-    throw new ConflictError(
-      `Cannot transition borrowing from status ${borrowing.status} to ${newStatus}`,
-    );
-  }
+    if (!ALLOWED_TRANSITIONS[borrowing.status]?.includes(newStatus)) {
+      throw new ConflictError(
+        `Cannot transition borrowing from status ${borrowing.status} to ${newStatus}`,
+      );
+    }
 
-  const now = new Date();
-  const updateData: Partial<typeof borrowings.$inferInsert> = {
-    status: newStatus,
-    updatedAt: now,
-  };
+    const now = new Date();
+    const updateData: Partial<typeof borrowings.$inferInsert> = {
+      status: newStatus,
+      updatedAt: now,
+    };
 
-  const isActive = [0, 1, 2, 4].includes(borrowing.status);
+    const isActive = [0, 1, 2, 4].includes(borrowing.status);
 
-  // Status transitions
-  // 2: Borrowed -> set borrowedDate & dueDate (7 days from now)
-  if (newStatus === 2) {
-    updateData.borrowedDate = now;
-    updateData.dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-  } else if (newStatus === 3) {
-    // 3: Returned -> set returnedDate and return 1 copy to book if previously active
-    updateData.returnedDate = now;
-    if (isActive) {
-      const [book] = await db
-        .select()
-        .from(books)
-        .where(eq(books.id, borrowing.bookId))
-        .limit(1);
-      if (book && book.availableCopies < book.totalCopies) {
-        await db
+    // Status transitions
+    // 2: Borrowed -> set borrowedDate & dueDate (7 days from now)
+    if (newStatus === 2) {
+      updateData.borrowedDate = now;
+      updateData.dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    } else if (newStatus === 3) {
+      // 3: Returned -> set returnedDate and return 1 copy to book if previously active
+      updateData.returnedDate = now;
+      if (isActive) {
+        await tx
           .update(books)
           .set({
-            availableCopies: book.availableCopies + 1,
+            availableCopies: sql`LEAST(${books.totalCopies}, ${books.availableCopies} + 1)`,
             updatedAt: now,
           })
-          .where(eq(books.id, book.id));
+          .where(
+            and(
+              eq(books.id, borrowing.bookId),
+              lt(books.availableCopies, books.totalCopies),
+            ),
+          );
       }
-    }
-  } else if (newStatus === 5) {
-    // 5: Rejected -> return 1 copy to book if previously active
-    if (isActive) {
-      const [book] = await db
-        .select()
-        .from(books)
-        .where(eq(books.id, borrowing.bookId))
-        .limit(1);
-      if (book && book.availableCopies < book.totalCopies) {
-        await db
+    } else if (newStatus === 5) {
+      // 5: Rejected -> return 1 copy to book if previously active
+      if (isActive) {
+        await tx
           .update(books)
           .set({
-            availableCopies: book.availableCopies + 1,
+            availableCopies: sql`LEAST(${books.totalCopies}, ${books.availableCopies} + 1)`,
             updatedAt: now,
           })
-          .where(eq(books.id, book.id));
+          .where(
+            and(
+              eq(books.id, borrowing.bookId),
+              lt(books.availableCopies, books.totalCopies),
+            ),
+          );
       }
     }
-  }
 
-  const [updated] = await db
-    .update(borrowings)
-    .set(updateData)
-    .where(eq(borrowings.id, borrowingId))
-    .returning();
+    const [updated] = await tx
+      .update(borrowings)
+      .set(updateData)
+      .where(eq(borrowings.id, borrowingId))
+      .returning();
 
-  return {
-    ...updated,
-    requestDate: updated.requestDate.toISOString().slice(0, 10),
-    borrowedDate: updated.borrowedDate?.toISOString().slice(0, 10),
-    dueDate: updated.dueDate?.toISOString().slice(0, 10),
-    returnedDate: updated.returnedDate?.toISOString().slice(0, 10),
-  };
+    return {
+      ...updated,
+      requestDate: updated.requestDate.toISOString(),
+      borrowedDate: updated.borrowedDate?.toISOString() ?? undefined,
+      dueDate: updated.dueDate?.toISOString() ?? undefined,
+      returnedDate: updated.returnedDate?.toISOString() ?? undefined,
+    };
+  });
 }

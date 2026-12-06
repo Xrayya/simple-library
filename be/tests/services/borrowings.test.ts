@@ -127,6 +127,73 @@ describe("Borrowings Service", () => {
       createdBorrowingIds.push(b3.id);
       expect(b3.id).toBeDefined();
     });
+
+    it("should prevent patron with overdue books from borrowing new books", async () => {
+      const book1 = await createTestBook();
+      const book2 = await createTestBook();
+      createdBookIds.push(book1.id, book2.id);
+
+      const b1 = await borrowBook({ userId: testUser.id, bookId: book1.id });
+      createdBorrowingIds.push(b1.id);
+
+      // Transition to borrowed and simulate past due
+      await updateBorrowingStatus(b1.id, 2);
+      await db
+        .update(borrowings)
+        .set({
+          dueDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
+        })
+        .where(eq(borrowings.id, b1.id));
+
+      // Attempting to borrow another book must be rejected
+      await expect(
+        borrowBook({ userId: testUser.id, bookId: book2.id }),
+      ).rejects.toThrow(ConflictError);
+    });
+
+    it("should prevent patron from exceeding MAX_ACTIVE_LOANS_PER_USER (5 books)", async () => {
+      for (let i = 0; i < 5; i++) {
+        const book = await createTestBook();
+        createdBookIds.push(book.id);
+        const b = await borrowBook({ userId: testUser.id, bookId: book.id });
+        createdBorrowingIds.push(b.id);
+      }
+
+      // Attempting 6th active loan must fail
+      const extraBook = await createTestBook();
+      createdBookIds.push(extraBook.id);
+
+      await expect(
+        borrowBook({ userId: testUser.id, bookId: extraBook.id }),
+      ).rejects.toThrow(ConflictError);
+    });
+
+    it("adversarial: concurrent double-borrow for same book by same user must be rejected", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const results = await Promise.allSettled([
+        borrowBook({ userId: testUser.id, bookId: book.id }),
+        borrowBook({ userId: testUser.id, bookId: book.id }),
+      ]);
+
+      const fulfilled = results.filter((r) => r.status === "fulfilled");
+      const rejected = results.filter((r) => r.status === "rejected");
+
+      for (const f of fulfilled) {
+        if (f.status === "fulfilled") {
+          createdBorrowingIds.push(f.value.id);
+        }
+      }
+
+      // Exactly 1 must succeed, and 1 must fail due to single active loan invariant
+      expect(fulfilled.length).toBe(1);
+      expect(rejected.length).toBe(1);
+
+      // Book inventory should only be decremented by 1
+      const checkBook = await getBookById(book.id);
+      expect(checkBook.availableCopies).toBe(1);
+    });
   });
 
   describe("updateBorrowingStatus - Transitions & Date Calculations", () => {

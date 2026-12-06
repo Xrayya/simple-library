@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   timestamp,
@@ -6,6 +7,7 @@ import {
   primaryKey,
   integer,
   uuid,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "@auth/core/adapters";
 
@@ -86,24 +88,32 @@ export const books = pgTable("book", {
 export type BookEntity = typeof books.$inferSelect;
 export type NewBookEntity = typeof books.$inferInsert;
 
-export const borrowings = pgTable("borrowing", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("userId")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  bookId: uuid("bookId")
-    .notNull()
-    .references(() => books.id, { onDelete: "cascade" }),
-  status: integer("status").notNull().default(0),
-  requestDate: timestamp("requestDate", { mode: "date" })
-    .defaultNow()
-    .notNull(),
-  borrowedDate: timestamp("borrowedDate", { mode: "date" }),
-  dueDate: timestamp("dueDate", { mode: "date" }),
-  returnedDate: timestamp("returnedDate", { mode: "date" }),
-  createdAt: timestamp("createdAt", { mode: "date" }).defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
-});
+export const borrowings = pgTable(
+  "borrowing",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    bookId: uuid("bookId")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    status: integer("status").notNull().default(0),
+    requestDate: timestamp("requestDate", { mode: "date" })
+      .defaultNow()
+      .notNull(),
+    borrowedDate: timestamp("borrowedDate", { mode: "date" }),
+    dueDate: timestamp("dueDate", { mode: "date" }),
+    returnedDate: timestamp("returnedDate", { mode: "date" }),
+    createdAt: timestamp("createdAt", { mode: "date" }).defaultNow().notNull(),
+    updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("unique_active_user_book_borrowing")
+      .on(table.userId, table.bookId)
+      .where(sql`status IN (0, 1, 2, 4)`),
+  ],
+);
 
 export type BorrowingEntity = typeof borrowings.$inferSelect;
 export type NewBorrowingEntity = typeof borrowings.$inferInsert;

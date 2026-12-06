@@ -16,6 +16,7 @@ export const users = pgTable("user", {
   emailVerified: timestamp("emailVerified", { mode: "date" }),
   image: text("image"),
   password: text("password"),
+  role: integer("role").notNull().default(0),
 });
 
 export const accounts = pgTable(
@@ -84,4 +85,26 @@ export const books = pgTable("book", {
 
 export type BookEntity = typeof books.$inferSelect;
 export type NewBookEntity = typeof books.$inferInsert;
+
+export const borrowings = pgTable("borrowing", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("userId")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  bookId: uuid("bookId")
+    .notNull()
+    .references(() => books.id, { onDelete: "cascade" }),
+  status: integer("status").notNull().default(0),
+  requestDate: timestamp("requestDate", { mode: "date" })
+    .defaultNow()
+    .notNull(),
+  borrowedDate: timestamp("borrowedDate", { mode: "date" }),
+  dueDate: timestamp("dueDate", { mode: "date" }),
+  returnedDate: timestamp("returnedDate", { mode: "date" }),
+  createdAt: timestamp("createdAt", { mode: "date" }).defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
+});
+
+export type BorrowingEntity = typeof borrowings.$inferSelect;
+export type NewBorrowingEntity = typeof borrowings.$inferInsert;
 

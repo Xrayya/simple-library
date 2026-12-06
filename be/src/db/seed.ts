@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { books } from "./schema";
+import { books, borrowings, users } from "./schema";
 
 const seedBooks = [
   {
@@ -132,6 +132,42 @@ export async function seed() {
     console.log("Seeded", seedBooks.length, "books successfully.");
   } else {
     console.log("Books table already contains data, skipping seed.");
+  }
+
+  const existingBorrowings = await db.select().from(borrowings).limit(1);
+  if (existingBorrowings.length === 0) {
+    const allUsers = await db.select().from(users).limit(5);
+    const allBooks = await db.select().from(books).limit(10);
+    if (allUsers.length > 0 && allBooks.length > 0) {
+      console.log("Seeding borrowings...");
+      const sampleBorrowings = [
+        {
+          userId: allUsers[0].id,
+          bookId: allBooks[0].id,
+          status: 0, // Requested
+          requestDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+        },
+        {
+          userId: allUsers[0].id,
+          bookId: allBooks[1].id,
+          status: 2, // Borrowed
+          requestDate: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+          borrowedDate: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
+          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+        },
+        {
+          userId: allUsers[0].id,
+          bookId: allBooks[2].id,
+          status: 3, // Returned
+          requestDate: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
+          borrowedDate: new Date(Date.now() - 13 * 24 * 60 * 60 * 1000),
+          dueDate: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
+          returnedDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+        },
+      ];
+      await db.insert(borrowings).values(sampleBorrowings);
+      console.log("Seeded", sampleBorrowings.length, "borrowings successfully.");
+    }
   }
 }
 

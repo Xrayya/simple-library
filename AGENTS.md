@@ -9,10 +9,13 @@ This document outlines the project direction, technical stack, directory layout,
 - **Background**: Simple Library is an exploratory full-stack playground designed to rebuild coding confidence and explore agent-assisted development.
 - **Direction**: Starts as a sandbox/exploration with an eye toward evolving into a portfolio-grade project.
 - **Development Principles & Agent Collaboration**:
-  - **Direct & Simple**: Keep solutions strictly focused on what was requested; refrain from doing work or refactors that are unnecessary to the task at hand.
+  - **Repeat & Confirm Before Acting**: Always restate the user's request and present your proposed plan before making code modifications or starting implementation.
+  - **Direct & Simple First**: Keep solutions strictly focused on what was requested. Avoid premature abstractions or unnecessary refactoring; implement the most direct solution first.
   - **Propose & Confirm First**: Proactive ideas, improvements, and recommended optional additions are welcomed, but **always propose and confirm them with the user before implementing**. Never silently bundle unrequested changes.
+  - **Do Not Install Dependencies or UI Primitives Autonomously**: When new libraries or Shadcn UI components are needed, provide a curated list with recommendations to the user and let the user install them.
+  - **Rely on Shadcn UI over Custom CSS**: Prefer using official Shadcn UI primitives (`Card`, `Badge`, `Input`, `Skeleton`, `Select`, `Button`, `Collapsible`, etc.) rather than hand-rolling raw HTML elements with long manual Tailwind utility strings.
   - **Keep Pages Alive & Interactable**: Favor the simplest solution that keeps the page interactable over heavy architectural changes; never unmount interactive controls (like search inputs) during background queries or state transitions.
-  - **Verification**: Verify every code change by running typecheck and build commands (`cd fe && bun run build`).
+  - **Verification**: Verify every code change by running formatting, linting, and build commands (`cd fe && bun run format && bun run lint && bun run build`).
 
 ---
 
@@ -22,6 +25,7 @@ This document outlines the project direction, technical stack, directory layout,
 - **Frontend Core**: React 19, TypeScript 6 (in bundler mode), Vite 8.
 - **Routing**: `@tanstack/react-router` (file-based routing with `@tanstack/router-plugin/vite`).
 - **Server State / Data Fetching**: `@tanstack/react-query` v5.
+- **Forms**: `@tanstack/react-form` (used for form state and validation).
 - **Data Table**: `@tanstack/react-table` v9 (manual pagination, sorting, and filtering).
 - **Styling & UI**: Tailwind CSS v4 (`@tailwindcss/vite`), Base UI (`@base-ui/react`), Shadcn UI components, and `lucide-react`.
 
@@ -44,21 +48,32 @@ simple-library/
         ├── router.tsx      # TanStack Router instance configuration
         ├── routeTree.gen.ts # Auto-generated route tree
         ├── styles.css      # Tailwind v4 styles and CSS variables
-        ├── data.ts         # Mock data, models (Book, BookFilter), and query resolvers
+        ├── data.ts         # Mock data, models (Book, BookFilter, Borrowing), and resolvers
         ├── hooks/          # Reusable React hooks (e.g. use-mobile.ts)
         ├── lib/
         │   ├── query.ts    # React Query queryOptions factories
         │   └── utils.ts    # Styling & classnames helpers (cn)
-        ├── components/     # Application-level components (book-table.tsx, app-sidebar.tsx)
-        │   └── ui/         # Atomic UI primitives (button, table, alert-dialog, etc.)
+        ├── components/     # Application-level components
+        │   ├── book-table.tsx             # Reusable book table (TanStack Table v9)
+        │   ├── admin-borrowing-table.tsx  # Reusable borrowing records table (TanStack Table v9)
+        │   ├── app-sidebar.tsx            # Main application navigation sidebar
+        │   ├── nav-user.tsx               # Sidebar user profile block
+        │   └── ui/                        # Shadcn UI primitives (button, card, badge, skeleton, etc.)
         └── routes/         # File-based routes
             ├── __root.tsx  # Root route (QueryClientProvider, TanStack Devtools)
             ├── _auth.tsx   # Authenticated layout with Sidebar & Inset
             └── _auth/
-                └── index.tsx # Main dashboard / books table view
+                ├── index.tsx              # Home / books table with TanStack Form advanced search
+                ├── borrowing.tsx          # Member's active and historical borrowed books view
+                └── admin/
+                    ├── borrowings.tsx     # Admin borrowing approval and status management
+                    ├── users/
+                    │   └── $userId.tsx    # Admin user profile and user borrowing history
+                    └── books/
+                        └── $bookId.tsx    # Admin book details and book borrowing history
 ```
 
-*(Note: A backend service such as `be/` is planned for future phases when replacing the mock data layer.)*
+_(Note: A backend service such as `be/` is planned for future phases when replacing the mock data layer.)_
 
 ---
 
@@ -66,21 +81,22 @@ simple-library/
 
 All scripts must be executed inside the `fe/` directory using `bun`:
 
-| Command | Purpose |
-| :--- | :--- |
-| `cd fe && bun run dev` | Starts Vite dev server at `http://localhost:3000` |
-| `cd fe && bun run build` | Compiles TypeScript and runs production Vite build |
-| `cd fe && bun run preview` | Previews production build locally |
+| Command                            | Purpose                                              |
+| :--------------------------------- | :--------------------------------------------------- |
+| `cd fe && bun run dev`             | Starts Vite dev server at `http://localhost:3000`    |
+| `cd fe && bun run build`           | Compiles TypeScript and runs production Vite build   |
+| `cd fe && bun run preview`         | Previews production build locally                    |
 | `cd fe && bun run generate-routes` | Generates `routeTree.gen.ts` via TanStack Router CLI |
-| `cd fe && bun run lint` | Lints project files with ESLint |
-| `cd fe && bun run format` | Runs Prettier with `--write` and ESLint with `--fix` |
-| `cd fe && bun run check` | Checks formatting compliance with Prettier |
+| `cd fe && bun run lint`            | Lints project files with ESLint                      |
+| `cd fe && bun run format`          | Runs Prettier with `--write` and ESLint with `--fix` |
+| `cd fe && bun run check`           | Checks formatting compliance with Prettier           |
 
 ---
 
 ## 5. Architectural & Coding Conventions
 
 ### A. TypeScript & Module Imports
+
 - **Explicit Extensions Required**: `tsconfig.json` has `allowImportingTsExtensions: true` and `verbatimModuleSyntax: true`.
   - Always include explicit extensions for local imports (e.g., `import { BookTable } from "#/components/book-table.tsx";`).
   - Types must be imported using `import type { ... }` syntax.
@@ -89,26 +105,32 @@ All scripts must be executed inside the `fe/` directory using `bun`:
   - `@/*` points to `./src/*` (primarily used for shadcn UI component imports).
 
 ### B. React Query & State Transitions
+
 - **Use `queryOptions`**: Export reusable query options functions in `fe/src/lib/query.ts` using `queryOptions({ ... })`.
 - **Preserve Previous Data**: For paginated or filtered views, always set `placeholderData: keepPreviousData`. This keeps current results rendered while new parameters fetch in the background.
 - **Prevent Focus Loss & Full-Page Flashing**:
   - **Never** replace the full component tree when `isLoading` changes during a filter or pagination change.
-  - Only show full-page skeleton/loading states on initial load (`isPending && !data`).
+  - Only show skeleton/loading states on initial load (`isPending && !data`). Use Shadcn UI `<Skeleton>` instead of plain text placeholders.
   - For background updates, apply subtle non-blocking indicators (e.g., `opacity-60 transition-opacity` on the table container).
 - **Fast Keystroke Handling**:
   - Always decouple immediate input feedback from query triggering.
   - Use React 19's `useDeferredValue` for search inputs to prevent spamming queries without losing local input responsiveness.
 
 ### C. Tables, Pagination & Mock Data
+
 - **TanStack Table Manual Modes**:
   - Tables connected to queries should use `manualFiltering: true`, `manualSorting: true`, and `manualPagination: true`.
+- **Single Unified Filter Interface**:
+  - Keep query filtering cohesive by passing a unified filter interface (e.g., `BookFilter`) accommodating basic reads, simple text search, and advanced criteria.
 - **Array Mutation Safety**:
   - When sorting or mutating mock collections in `data.ts`, **always clone first** (`let result = [...mockBooks]`) to prevent in-place mutation of in-memory data structures.
 - **0-Indexed Pagination**:
   - Pagination slicing calculation: `start = pageIndex * pageSize`, `end = start + pageSize`. Do not add arbitrary offsets.
-  - Always reset `pageIndex` to `0` whenever a new search filter is applied.
+  - Always reset `pageIndex` to `0` whenever a new search filter or sorting state is applied.
 
 ### D. UI & Styling
+
 - Built using **Tailwind CSS v4** `@theme` configuration with CSS variables.
 - Component library follows **Shadcn UI** conventions backed by `@base-ui/react` primitives.
-- All interactive actions (e.g., borrow buttons, row clicks) must respect event propagation boundaries (`e.stopPropagation()`) when placed inside clickable table rows.
+- Maximize the use of installed Shadcn UI components (`Card`, `Badge`, `Input`, `Skeleton`, `Select`, `Button`, etc.) rather than manually constructing complex CSS or raw utility `<span>`/`<div>` elements.
+- All interactive actions (e.g., borrow buttons, row clicks, links) must respect event propagation boundaries (`e.stopPropagation()`) when placed inside clickable table rows.

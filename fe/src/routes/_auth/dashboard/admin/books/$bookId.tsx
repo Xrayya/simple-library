@@ -57,10 +57,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { Route as adminBorrowingsRoute } from "#/routes/_auth/admin/borrowings.tsx";
-import { Route as adminBooksRoute } from "#/routes/_auth/admin/books/index.tsx";
+import { Route as adminBorrowingsRoute } from "#/routes/_auth/dashboard/admin/borrowings.tsx";
+import { Route as adminBooksRoute } from "#/routes/_auth/dashboard/admin/books/index.tsx";
 
-export const Route = createFileRoute("/_auth/admin/books/$bookId")({
+export const Route = createFileRoute("/_auth/dashboard/admin/books/$bookId")({
   component: RouteComponent,
 });
 

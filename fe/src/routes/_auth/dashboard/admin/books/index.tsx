@@ -29,9 +29,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
 import { ArrowRight, Plus } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { Route as adminBookDetailRoute } from "#/routes/_auth/admin/books/$bookId.tsx";
+import { Route as adminBookDetailRoute } from "#/routes/_auth/dashboard/admin/books/$bookId.tsx";
 
-export const Route = createFileRoute("/_auth/admin/books/")({
+export const Route = createFileRoute("/_auth/dashboard/admin/books/")({
   component: RouteComponent,
 });
 

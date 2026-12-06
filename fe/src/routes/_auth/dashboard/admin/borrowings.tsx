@@ -9,7 +9,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 import { useDeferredValue, useState } from "react";
 
-export const Route = createFileRoute("/_auth/admin/borrowings")({
+export const Route = createFileRoute("/_auth/dashboard/admin/borrowings")({
   component: RouteComponent,
 });
 

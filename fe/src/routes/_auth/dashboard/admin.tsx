@@ -1,12 +1,12 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useSession } from "@hono/auth-js/react";
 import { useEffect } from "react";
-import { Route as homeRoute } from "#/routes/_auth/index.tsx";
+import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as loginRoute } from "#/routes/login.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { UserRole } from "#/data.ts";
 
-export const Route = createFileRoute("/_auth/admin")({
+export const Route = createFileRoute("/_auth/dashboard/admin")({
   component: AdminLayout,
 });
 
@@ -21,7 +21,7 @@ function AdminLayout() {
     if (status === "unauthenticated") {
       navigate({ to: loginRoute.to, replace: true });
     } else if (status === "authenticated" && !isAdmin) {
-      navigate({ to: homeRoute.to, replace: true });
+      navigate({ to: dashboardRoute.to, replace: true });
     }
   }, [status, isAdmin, navigate]);
 

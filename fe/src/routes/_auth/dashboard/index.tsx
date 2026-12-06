@@ -59,7 +59,9 @@ import {
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
-export const Route = createFileRoute("/_auth/")({ component: RouteComponent });
+export const Route = createFileRoute("/_auth/dashboard/")({
+  component: RouteComponent,
+});
 
 function ActionCell({
   book,

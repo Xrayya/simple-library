@@ -27,7 +27,7 @@ import { Input } from "#/components/ui/input.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { backend } from "#/lib/backend.ts";
-import { Route as homeRoute } from "#/routes/_auth/index.tsx";
+import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as loginRoute } from "#/routes/login.tsx";
 
 export const Route = createFileRoute("/register")({
@@ -57,7 +57,7 @@ function RouteComponent() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      navigate({ to: homeRoute.to, replace: true });
+      navigate({ to: dashboardRoute.to, replace: true });
     }
   }, [status, navigate]);
 
@@ -130,7 +130,7 @@ function RouteComponent() {
   });
 
   const handleGoogleRegisterClick = () => {
-    signIn("google", { callbackUrl: homeRoute.to });
+    signIn("google", { callbackUrl: dashboardRoute.to });
   };
 
   if (status === "loading" || status === "authenticated") {

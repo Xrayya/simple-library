@@ -25,7 +25,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
 import { useDeferredValue, useState } from "react";
 
-export const Route = createFileRoute("/_auth/borrowing")({
+export const Route = createFileRoute("/_auth/dashboard/borrowing")({
   component: RouteComponent,
 });
 

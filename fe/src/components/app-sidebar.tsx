@@ -1,8 +1,8 @@
-import { Route as adminBorrowingsRoute } from "#/routes/_auth/admin/borrowings.tsx";
-import { Route as adminBooksRoute } from "#/routes/_auth/admin/books/index.tsx";
-import { Route as adminUsersRoute } from "#/routes/_auth/admin/users/index.tsx";
-import { Route as borrowingRoute } from "#/routes/_auth/borrowing.tsx";
-import { Route as homeRoute } from "#/routes/_auth/index.tsx";
+import { Route as adminBorrowingsRoute } from "#/routes/_auth/dashboard/admin/borrowings.tsx";
+import { Route as adminBooksRoute } from "#/routes/_auth/dashboard/admin/books/index.tsx";
+import { Route as adminUsersRoute } from "#/routes/_auth/dashboard/admin/users/index.tsx";
+import { Route as borrowingRoute } from "#/routes/_auth/dashboard/borrowing.tsx";
+import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { NavUser } from "@/components/nav-user.tsx";
 import {
   Sidebar,
@@ -43,10 +43,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const navMain: NavElement[] = [
     {
-      title: "Home",
+      title: "Dashboard",
       icon: Home,
       onClick: () => {
-        navigate({ to: homeRoute.to });
+        navigate({ to: dashboardRoute.to });
       },
     },
     {

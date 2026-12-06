@@ -18,8 +18,8 @@ import {
 import { BorrowingStatus, type AdminBorrowing } from "#/data.ts";
 import { formatDate } from "#/lib/utils.ts";
 import { Link } from "@tanstack/react-router";
-import { Route as adminBookDetailRoute } from "#/routes/_auth/admin/books/$bookId.tsx";
-import { Route as adminUserDetailRoute } from "#/routes/_auth/admin/users/$userId.tsx";
+import { Route as adminBookDetailRoute } from "#/routes/_auth/dashboard/admin/books/$bookId.tsx";
+import { Route as adminUserDetailRoute } from "#/routes/_auth/dashboard/admin/users/$userId.tsx";
 import {
   columnFilteringFeature,
   createFilteredRowModel,

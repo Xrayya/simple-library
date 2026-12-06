@@ -31,7 +31,7 @@ import { toast } from "#/components/ui/toast.tsx";
 import { UserRole, type AdminUser } from "#/data.ts";
 import { backend } from "#/lib/backend.ts";
 import { adminUserListOptions } from "#/lib/query.ts";
-import { Route as adminUserDetailRoute } from "#/routes/_auth/admin/users/$userId.tsx";
+import { Route as adminUserDetailRoute } from "#/routes/_auth/dashboard/admin/users/$userId.tsx";
 import { useSession } from "@hono/auth-js/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -53,7 +53,7 @@ import {
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
-export const Route = createFileRoute("/_auth/admin/users/")({
+export const Route = createFileRoute("/_auth/dashboard/admin/users/")({
   component: AdminUsersPage,
 });
 

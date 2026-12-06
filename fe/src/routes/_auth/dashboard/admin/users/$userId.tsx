@@ -15,9 +15,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 import { ArrowLeft, Mail, Shield, User as UserIcon } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { Route as adminBorrowingsRoute } from "#/routes/_auth/admin/borrowings.tsx";
+import { Route as adminBorrowingsRoute } from "#/routes/_auth/dashboard/admin/borrowings.tsx";
 
-export const Route = createFileRoute("/_auth/admin/users/$userId")({
+export const Route = createFileRoute("/_auth/dashboard/admin/users/$userId")({
   component: RouteComponent,
 });
 

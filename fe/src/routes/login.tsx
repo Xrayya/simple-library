@@ -25,7 +25,7 @@ import {
 import { Input } from "#/components/ui/input.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { Route as homeRoute } from "#/routes/_auth/index.tsx";
+import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as registerRoute } from "#/routes/register.tsx";
 
 export const Route = createFileRoute("/login")({
@@ -44,7 +44,7 @@ function RouteComponent() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      navigate({ to: homeRoute.to, replace: true });
+      navigate({ to: dashboardRoute.to, replace: true });
     }
   }, [status, navigate]);
 
@@ -56,7 +56,7 @@ function RouteComponent() {
         usernameOrEmail: parsed.usernameOrEmail,
         password: parsed.password,
         redirect: false,
-        callbackUrl: homeRoute.to,
+        callbackUrl: dashboardRoute.to,
       });
 
       if (res?.error) {
@@ -72,7 +72,7 @@ function RouteComponent() {
       });
 
       setTimeout(() => {
-        navigate({ to: homeRoute.to });
+        navigate({ to: dashboardRoute.to });
       }, 300);
     },
     onError: (err: Error) => {
@@ -95,7 +95,7 @@ function RouteComponent() {
   });
 
   const handleGoogleLoginClick = () => {
-    signIn("google", { callbackUrl: homeRoute.to });
+    signIn("google", { callbackUrl: dashboardRoute.to });
   };
 
   if (status === "loading" || status === "authenticated") {

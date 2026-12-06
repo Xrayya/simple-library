@@ -122,6 +122,8 @@ simple-library/
 | Command                           | Purpose                                                |
 | :-------------------------------- | :----------------------------------------------------- |
 | `cd be && bun run dev`            | Starts Hono dev server with hot reload at `:3000`      |
+| `cd be && bun test`               | Runs the backend test suite using Bun's native runner  |
+| `cd be && bun test --watch`       | Runs backend tests in watch mode with hot reload       |
 | `cd be && bunx drizzle-kit push`  | Pushes Drizzle schema changes directly to PostgreSQL   |
 | `cd be && bun run src/db/seed.ts` | Runs the database seed script to populate sample data  |
 | `cd be && bunx tsc --noEmit`      | Checks TypeScript type correctness across backend code |
@@ -209,3 +211,23 @@ simple-library/
     signIn("google", { callbackUrl: homeRoute.to });
     ```
   - **Never use hardcoded strings** like `to="/login"`, `to="/"`, or `to="/admin/books"` directly.
+
+### G. Backend Testing Conventions (`be/`)
+
+- **Test Framework**: Use Bun's native test runner via `bun:test` (`import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from "bun:test"`). Do not install external test libraries (Jest, Vitest, Mocha).
+- **Test File Location**: Place test suites in `be/tests/` (e.g., `be/tests/services/borrowings.test.ts`, `be/tests/services/books.test.ts`).
+- **Focus on Business Invariants & Edge Cases**:
+  - **Inventory Integrity**:
+    - `availableCopies` must never exceed `totalCopies` or drop below `0`.
+    - Returning (`status: 3`) or rejecting (`status: 5`) a borrowing must increment `availableCopies` by exactly 1.
+    - Transitions that do not return inventory (e.g. `Requested -> ReadyToPickUp -> Borrowed`) must never replenish `availableCopies`.
+    - Idempotency guard: attempting to return or reject an already returned or rejected borrowing must fail or prevent double-incrementing inventory.
+  - **Single Active Loan Invariant**:
+    - A user cannot request or borrow a book if they already have an active record (`Requested: 0`, `ReadyToPickUp: 1`, `Borrowed: 2`, `Overdue: 4`) for that same book.
+  - **Date Calculations**:
+    - Transitions to `Borrowed (2)` must set `borrowedDate` to current timestamp and `dueDate` to `borrowedDate + 7 days`.
+    - Transitions to `Returned (3)` must set `returnedDate` to current timestamp.
+    - Overdue detection must identify records where `status = Borrowed (2)` and `dueDate < now`.
+  - **Data Isolation & Cleanup**:
+    - Tests modifying the database should clean up created test records in `afterEach` or `afterAll`, or use unique identifiers for test entities.
+

@@ -11,3 +11,5 @@ export const getUserByIdSchema = new BaseRequestSchema({
   }),
   querySchema: z.object({}),
 });
+
+export const deleteUserSchema = getUserByIdSchema;

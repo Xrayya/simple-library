@@ -1,0 +1,121 @@
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import app from "../../src/index";
+import {
+  cleanupTestData,
+  createTestAuthCookie,
+  createTestBook,
+  createTestUser,
+} from "../test-utils";
+
+describe("Users Routes Integration", () => {
+  let testUser: Awaited<ReturnType<typeof createTestUser>>;
+  let adminCookie: string;
+  let userCookie: string;
+  const createdBookIds: string[] = [];
+  const createdUserIds: string[] = [];
+  const createdBorrowingIds: string[] = [];
+
+  beforeEach(async () => {
+    testUser = await createTestUser();
+    createdUserIds.push(testUser.id);
+    adminCookie = await createTestAuthCookie({ role: 1 });
+    userCookie = await createTestAuthCookie({ role: 0, userId: testUser.id });
+  });
+
+  afterEach(async () => {
+    await cleanupTestData({
+      borrowingIds: [...createdBorrowingIds],
+      bookIds: [...createdBookIds],
+      userIds: [...createdUserIds],
+    });
+    createdBorrowingIds.length = 0;
+    createdBookIds.length = 0;
+    createdUserIds.length = 0;
+  });
+
+  describe("GET /users/:userId", () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request(`/users/${testUser.id}`);
+      expect(res.status).toBe(401);
+    });
+
+    it("should reject standard user with 403 Forbidden", async () => {
+      const res = await app.request(`/users/${testUser.id}`, {
+        headers: { cookie: userCookie },
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("should return user details for admin", async () => {
+      const res = await app.request(`/users/${testUser.id}`, {
+        headers: { cookie: adminCookie },
+      });
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as any;
+      expect(data.id).toBe(testUser.id);
+      expect(data.email).toBe(testUser.email);
+    });
+  });
+
+  describe("DELETE /users/:userId", () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request(`/users/${testUser.id}`, {
+        method: "DELETE",
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("should reject standard user with 403 Forbidden", async () => {
+      const res = await app.request(`/users/${testUser.id}`, {
+        method: "DELETE",
+        headers: { cookie: userCookie },
+      });
+      expect(res.status).toBe(403);
+    });
+
+    it("should prevent deleting a user that has active loans (409 Conflict)", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      // Borrow a book
+      const borrowRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      expect(borrowRes.status).toBe(201);
+      const borrowing = (await borrowRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      // Attempt to delete user
+      const deleteRes = await app.request(`/users/${testUser.id}`, {
+        method: "DELETE",
+        headers: { cookie: adminCookie },
+      });
+      expect(deleteRes.status).toBe(409);
+    });
+
+    it("should successfully delete a user without active loans", async () => {
+      const targetUser = await createTestUser();
+      // do not add to createdUserIds since it will be deleted
+
+      const deleteRes = await app.request(`/users/${targetUser.id}`, {
+        method: "DELETE",
+        headers: { cookie: adminCookie },
+      });
+      expect(deleteRes.status).toBe(200);
+
+      // Verify user is gone
+      const getRes = await app.request(`/users/${targetUser.id}`, {
+        headers: { cookie: adminCookie },
+      });
+      expect(getRes.status).toBe(404);
+    });
+  });
+});

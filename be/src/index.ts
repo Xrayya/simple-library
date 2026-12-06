@@ -12,6 +12,8 @@ import { eq, or } from 'drizzle-orm';
 import { verifyPassword } from './lib/password';
 import { authRoute } from './routes/auth';
 import { bookRoutes } from './routes/books';
+import { borrowingRoutes } from './routes/borrowings';
+import { userRoutes } from './routes/users';
 import { InvalidRequestError } from './exceptions/validation';
 import { HTTPException } from 'hono/http-exception';
 import { BaseError } from './exceptions/base';
@@ -161,6 +163,8 @@ app.use(
 const routes = app
   .route("/auth", authRoute)
   .route("/books", bookRoutes)
+  .route("/borrowings", borrowingRoutes)
+  .route("/users", userRoutes)
   .get('/', (c) => {
     return c.text('Hello Hono!')
   });

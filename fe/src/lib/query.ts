@@ -1,21 +1,12 @@
-import { mockBooks, type Book } from "#/data.ts";
-import { queryOptions } from "@tanstack/react-query";
-import type { PaginationState, SortingState } from "@tanstack/react-table";
-
-type BookFilter = {
-  searchString: string;
-  pagination: PaginationState;
-  sorting: SortingState;
-};
+import { getBooks, type Book, type BookFilter } from "#/data.ts";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
 export function bookListOptions(filter?: BookFilter) {
   return queryOptions({
     queryKey: ["books", filter] as const,
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<{ books: Book[]; totalBookCount: number }> => {
-      return {
-        books: mockBooks,
-        totalBookCount: mockBooks.length,
-      };
+      return getBooks(filter);
 
       // const url = new URL("/api/books", window.location.origin);
       //

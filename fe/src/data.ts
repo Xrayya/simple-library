@@ -1,3 +1,5 @@
+import type { PaginationState, SortingState } from "@tanstack/react-table";
+
 export type Book = {
   id: string;
   title: string;
@@ -9,6 +11,12 @@ export type Book = {
   coverUrl: string;
   totalCopies: number;
   availableCopies: number;
+};
+
+export type BookFilter = {
+  searchString: string;
+  pagination: PaginationState;
+  sorting: SortingState;
 };
 
 export const mockBooks: Book[] = [
@@ -273,3 +281,66 @@ export const mockBooks: Book[] = [
     availableCopies: 0,
   },
 ];
+
+export function getBooks(filter?: BookFilter): {
+  books: Book[];
+  totalBookCount: number;
+} {
+  let result = [...mockBooks];
+
+  if (filter?.searchString) {
+    const search = filter.searchString.toLowerCase();
+    result = result.filter(
+      (book) =>
+        book.title.toLowerCase().includes(search) ||
+        book.description.toLowerCase().includes(search),
+    );
+  }
+
+  if (filter?.sorting) {
+    filter.sorting.forEach(({ id, desc }) => {
+      const orderFnString: (a: string, b: string) => number = desc
+        ? (a, b) => b.localeCompare(a)
+        : (a, b) => a.localeCompare(b);
+      const orderFnNumber: (a: number, b: number) => number = desc
+        ? (a, b) => b - a
+        : (a, b) => a - b;
+
+      switch (id) {
+        case "title":
+          result = result.sort((a, b) => orderFnString(a.title, b.title));
+          break;
+        case "categoryName":
+          result = result.sort((a, b) =>
+            orderFnString(a.categoryName, b.categoryName),
+          );
+          break;
+        case "year":
+          result = result.sort((a, b) => orderFnNumber(a.year, b.year));
+          break;
+        case "publisher":
+          result = result.sort((a, b) =>
+            orderFnString(a.publisher, b.publisher),
+          );
+          break;
+        case "copies":
+          result = result.sort((a, b) =>
+            orderFnNumber(a.availableCopies, b.availableCopies),
+          );
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  const totalBookCount = result.length;
+
+  if (filter?.pagination) {
+    const start = filter.pagination.pageIndex * filter.pagination.pageSize;
+    const end = start + filter.pagination.pageSize;
+    result = result.slice(start, end);
+  }
+
+  return { books: result, totalBookCount };
+}

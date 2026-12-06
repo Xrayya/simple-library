@@ -17,7 +17,7 @@ import { Input } from "@base-ui/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 
 export const Route = createFileRoute("/_auth/")({ component: RouteComponent });
 
@@ -84,6 +84,7 @@ function ActionCell({
 
 function RouteComponent() {
   const [globalFilter, setGlobalFilter] = useState("");
+  const deferredFilter = useDeferredValue(globalFilter);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -91,22 +92,22 @@ function RouteComponent() {
   const [sorting, setSorting] = useState<SortingState>([]);
 
   // TODO: start simple usequery book
-  const { data, isLoading, error } = useQuery(
+  const { data, isPending, isFetching, isPlaceholderData, error } = useQuery(
     bookListOptions({
-      searchString: globalFilter,
+      searchString: deferredFilter,
       pagination,
       sorting,
     }),
   );
 
-  // TODO: complete
-  if (isLoading) {
+  // Initial loading only
+  if (isPending && !data) {
     return <div>Loading...</div>;
   }
 
   // TODO: complete
   if (error) {
-    return <div>Error occured...</div>;
+    return <div>Error occurred...</div>;
   }
 
   return (
@@ -116,32 +117,46 @@ function RouteComponent() {
         <div className="space-y-4">
           <Input
             value={globalFilter ?? ""}
-            onChange={(e) => setGlobalFilter(e.target.value)}
+            onChange={(e) => {
+              setGlobalFilter(e.target.value);
+              setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+            }}
             placeholder="Search books..."
             className="max-w-sm rounded-md border border-input bg-background text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
           />
-          <BookTable
-            books={data?.books}
-            totalBookCount={data?.totalBookCount}
-            globalFilter={globalFilter}
-            onGlobalFilterChange={setGlobalFilter}
-            pagination={pagination}
-            onPaginationChange={setPagination}
-            sorting={sorting}
-            onSortingChange={setSorting}
-            additionalColumn={[
-              {
-                id: "actions",
-                header: "Actions",
-                cell: (info) => (
-                  <ActionCell
-                    bookId={info.row.original.id}
-                    bookTitle={info.row.original.title}
-                  />
-                ),
-              },
-            ]}
-          />
+          <div
+            className={
+              isFetching || isPlaceholderData
+                ? "opacity-60 transition-opacity"
+                : "transition-opacity"
+            }
+          >
+            <BookTable
+              books={data?.books}
+              totalBookCount={data?.totalBookCount}
+              globalFilter={globalFilter}
+              onGlobalFilterChange={(updater) => {
+                setGlobalFilter(updater);
+                setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+              }}
+              pagination={pagination}
+              onPaginationChange={setPagination}
+              sorting={sorting}
+              onSortingChange={setSorting}
+              additionalColumn={[
+                {
+                  id: "actions",
+                  header: "Actions",
+                  cell: (info) => (
+                    <ActionCell
+                      bookId={info.row.original.id}
+                      bookTitle={info.row.original.title}
+                    />
+                  ),
+                },
+              ]}
+            />
+          </div>
         </div>
       </section>
     </div>

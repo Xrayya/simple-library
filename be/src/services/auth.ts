@@ -24,11 +24,13 @@ export async function registerUser(input: RegisterInput) {
       name: input.username,
       email: input.email,
       password: hashedPassword,
+      role: input.role ?? 0,
     })
     .returning({
       id: users.id,
       name: users.name,
       email: users.email,
+      role: users.role,
     });
 
   return newUser;

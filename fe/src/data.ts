@@ -25,6 +25,9 @@ export type BookFilter = {
   sorting?: SortingState;
 };
 
+// INFO: [Legacy Sandbox / Blueprint] In-memory mock data.
+// The frontend now fetches live data from the Hono backend via React Query.
+// Preserved as reference/blueprint for prototyping and offline development.
 export const mockBooks: Book[] = [
   {
     id: "b101",
@@ -292,6 +295,9 @@ export const bookCategories = Array.from(
   new Set(mockBooks.map((b) => b.categoryName)),
 ).sort();
 
+// INFO: [Legacy Sandbox / Blueprint] In-memory local resolvers.
+// These client-side filtering and sorting functions were used prior to connecting the Hono backend.
+// Preserved as blueprints for client-side table/pagination algorithms.
 export function getBooks(filter?: BookFilter): {
   books: Book[];
   totalBookCount: number;
@@ -414,6 +420,7 @@ export type UserFilter = {
   sorting?: SortingState;
 };
 
+// INFO: [Legacy Sandbox / Blueprint] In-memory mock users array from early prototyping.
 export const mockUsers: User[] = [
   {
     id: "u101",
@@ -449,6 +456,7 @@ export type Borrowing = {
   returnedDate?: string;
 };
 
+// INFO: [Legacy Sandbox / Blueprint] In-memory mock borrowings array from early prototyping.
 export const mockBorrowings: Borrowing[] = [
   {
     id: "br101",

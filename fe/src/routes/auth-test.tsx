@@ -1,3 +1,5 @@
+// INFO: [Scratch / Blueprint] Sandbox route for testing Auth.js sign-in/out button states.
+// Not linked in any production navigation; kept as reference for testing OAuth buttons.
 import { signIn, signOut, useSession } from "@hono/auth-js/react";
 import { createFileRoute } from "@tanstack/react-router";
 

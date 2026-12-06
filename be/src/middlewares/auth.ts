@@ -26,6 +26,9 @@ export async function getSessionUser(c: Context): Promise<SessionUser | null> {
       email: (auth.token as any).email as string | undefined,
     };
   }
+  // INFO: [Just in case / Blueprint] Fallback for database-backed session strategy.
+  // Our app currently uses `session: { strategy: "jwt" }`, so auth.token is always populated.
+  // Keep as blueprint if switching Auth.js to database sessions.
   if (auth?.session?.user && (auth.session.user as any).id) {
     return {
       id: (auth.session.user as any).id as string,
@@ -34,7 +37,9 @@ export async function getSessionUser(c: Context): Promise<SessionUser | null> {
     };
   }
 
-  // 2. Check Authorization: Bearer <token>
+  // INFO: [Just in case / Blueprint] Optional Bearer token header fallback.
+  // The web frontend exclusively uses HTTP-only session cookies.
+  // This is preserved as a blueprint for external API consumers, scripts, or curl testing.
   const authHeader = c.req.header("authorization");
   if (authHeader?.startsWith("Bearer ")) {
     const rawToken = authHeader.slice(7).trim();

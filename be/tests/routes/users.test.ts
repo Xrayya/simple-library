@@ -168,7 +168,7 @@ describe("Users Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // Search by testUser email
-      const res = await app.request(`/users?searchString=${encodeURIComponent(testUser.email)}`, {
+      const res = await app.request(`/users?searchString=${encodeURIComponent(testUser.email!)}`, {
         headers: { cookie: adminCookie },
       });
       expect(res.status).toBe(200);

@@ -6,6 +6,9 @@ import { BaseRequestSchema } from "../validation-schema/base";
 
 const handlersFactory = createFactory();
 
+// INFO: [Just in case / Blueprint] Generic all-in-one request validator (headers, cookies).
+// Currently, all endpoints use specific validators (validateJsonRequest, validateQueryRequest, etc.).
+// Kept as a blueprint for full-spectrum HTTP request validation.
 export const validateRequest = <
   TJson extends ZodRawShape = {},
   TQuery extends ZodRawShape = {},
@@ -202,6 +205,8 @@ export const validateParamAndJsonRequest = <
   );
 };
 
+// INFO: [Just in case / Blueprint] Form data validator (multipart/form-data).
+// Currently, all endpoints use JSON bodies. Kept as a blueprint for future file uploads.
 export const validateFormRequest = <
   TJson extends ZodRawShape = {},
   TQuery extends ZodRawShape = {},

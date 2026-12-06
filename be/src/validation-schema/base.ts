@@ -10,8 +10,10 @@ export class BaseRequestSchema<
 > {
   json: ZodObject<TJson, core.$strip>;
   query: ZodObject<TQuery, core.$strip>;
-  header: ZodObject<THeader, core.$strip>;
   param: ZodObject<TParams, core.$strip>;
+  // INFO: [Just in case / Blueprint] Header, cookie, and form schemas are currently unused by our routes.
+  // Preserved as blueprints for full HTTP request validation specifications if needed.
+  header: ZodObject<THeader, core.$strip>;
   cookie: ZodObject<TCookie, core.$strip>;
   form: ZodObject<TForm, core.$strip>;
 

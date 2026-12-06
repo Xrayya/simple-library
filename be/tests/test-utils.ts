@@ -59,15 +59,19 @@ export async function cleanupTestData(params: {
   bookIds?: string[];
   borrowingIds?: string[];
 }) {
-  if (params.borrowingIds && params.borrowingIds.length > 0) {
-    await db.delete(borrowings).where(inArray(borrowings.id, params.borrowingIds));
+  const borrowingIds = (params.borrowingIds ?? []).filter(Boolean);
+  const bookIds = (params.bookIds ?? []).filter(Boolean);
+  const userIds = (params.userIds ?? []).filter(Boolean);
+
+  if (borrowingIds.length > 0) {
+    await db.delete(borrowings).where(inArray(borrowings.id, borrowingIds));
   }
-  if (params.bookIds && params.bookIds.length > 0) {
-    await db.delete(borrowings).where(inArray(borrowings.bookId, params.bookIds));
-    await db.delete(books).where(inArray(books.id, params.bookIds));
+  if (bookIds.length > 0) {
+    await db.delete(borrowings).where(inArray(borrowings.bookId, bookIds));
+    await db.delete(books).where(inArray(books.id, bookIds));
   }
-  if (params.userIds && params.userIds.length > 0) {
-    await db.delete(borrowings).where(inArray(borrowings.userId, params.userIds));
-    await db.delete(users).where(inArray(users.id, params.userIds));
+  if (userIds.length > 0) {
+    await db.delete(borrowings).where(inArray(borrowings.userId, userIds));
+    await db.delete(users).where(inArray(users.id, userIds));
   }
 }

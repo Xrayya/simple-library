@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { adminGuard } from "../middlewares/auth";
+import { HTTPException } from "hono/http-exception";
+import { adminGuard, authGuard } from "../middlewares/auth";
 import {
   validateJsonRequest,
   validateParamAndJsonRequest,
@@ -23,11 +24,19 @@ import {
 } from "../validation-schema/borrowing";
 
 export const borrowingRoutes = new Hono()
-  .post("/", ...validateJsonRequest(createBorrowingSchema), async (c) => {
-    const body = c.req.valid("json");
-    const result = await borrowBook(body);
-    return c.json(result, 201);
-  })
+  .post(
+    "/",
+    authGuard(),
+    ...validateJsonRequest(createBorrowingSchema),
+    async (c) => {
+      const body = c.req.valid("json");
+      const currentUser = c.get("currentUser");
+      const targetUserId =
+        currentUser.role === 1 ? body.userId || currentUser.id : currentUser.id;
+      const result = await borrowBook({ ...body, userId: targetUserId });
+      return c.json(result, 201);
+    },
+  )
   .get(
     "/",
     adminGuard(),
@@ -40,9 +49,16 @@ export const borrowingRoutes = new Hono()
   )
   .get(
     "/my/:userId",
+    authGuard(),
     ...validateParamAndQueryRequest(getUserBorrowedBooksSchema),
     async (c) => {
       const { userId } = c.req.valid("param");
+      const currentUser = c.get("currentUser");
+      if (currentUser.id !== userId && currentUser.role !== 1) {
+        throw new HTTPException(403, {
+          message: "Forbidden: Cannot view another user's borrowing history",
+        });
+      }
       const query = c.req.valid("query");
       const result = await getUserBorrowedBooks(userId, query);
       return c.json(result);
@@ -50,9 +66,16 @@ export const borrowingRoutes = new Hono()
   )
   .get(
     "/active/:userId",
+    authGuard(),
     ...validateParamRequest(getUserActiveBorrowingsSchema),
     async (c) => {
       const { userId } = c.req.valid("param");
+      const currentUser = c.get("currentUser");
+      if (currentUser.id !== userId && currentUser.role !== 1) {
+        throw new HTTPException(403, {
+          message: "Forbidden: Cannot view another user's active borrowings",
+        });
+      }
       const result = await getUserActiveBorrowings(userId);
       return c.json(result);
     },

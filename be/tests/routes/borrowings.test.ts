@@ -34,13 +34,32 @@ describe("Borrowings Routes Integration", () => {
   });
 
   describe("POST /borrowings", () => {
-    it("should create borrowing and return 201 Created", async () => {
+    it("should return 401 when unauthenticated", async () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
       const res = await app.request("/borrowings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+
+      expect(res.status).toBe(401);
+    });
+
+    it("should create borrowing and return 201 Created", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const res = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
         body: JSON.stringify({
           userId: testUser.id,
           bookId: book.id,
@@ -54,10 +73,37 @@ describe("Borrowings Routes Integration", () => {
       createdBorrowingIds.push(data.id);
     });
 
+    it("should ignore impersonated userId and use currentUser.id for standard users", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+      const otherUser = await createTestUser();
+      createdUserIds.push(otherUser.id);
+
+      const res = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: otherUser.id, // spoofed other user's ID
+          bookId: book.id,
+        }),
+      });
+
+      expect(res.status).toBe(201);
+      const data = (await res.json()) as any;
+      expect(data.userId).toBe(testUser.id); // Bound to currentUser.id!
+      createdBorrowingIds.push(data.id);
+    });
+
     it("should return 400 for malformed UUID in body", async () => {
       const res = await app.request("/borrowings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
         body: JSON.stringify({
           userId: "not-a-uuid",
           bookId: "not-a-uuid",
@@ -70,7 +116,10 @@ describe("Borrowings Routes Integration", () => {
     it("should return 404 when book does not exist", async () => {
       const res = await app.request("/borrowings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
         body: JSON.stringify({
           userId: testUser.id,
           bookId: crypto.randomUUID(),
@@ -86,7 +135,10 @@ describe("Borrowings Routes Integration", () => {
 
       const res = await app.request("/borrowings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
         body: JSON.stringify({
           userId: testUser.id,
           bookId: book.id,
@@ -103,7 +155,10 @@ describe("Borrowings Routes Integration", () => {
       // First request
       const firstRes = await app.request("/borrowings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
         body: JSON.stringify({
           userId: testUser.id,
           bookId: book.id,
@@ -116,7 +171,10 @@ describe("Borrowings Routes Integration", () => {
       // Second request (duplicate)
       const secondRes = await app.request("/borrowings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
         body: JSON.stringify({
           userId: testUser.id,
           bookId: book.id,
@@ -178,7 +236,10 @@ describe("Borrowings Routes Integration", () => {
 
       const createRes = await app.request("/borrowings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
         body: JSON.stringify({
           userId: testUser.id,
           bookId: book.id,
@@ -231,13 +292,39 @@ describe("Borrowings Routes Integration", () => {
   });
 
   describe("GET /borrowings/active/:userId and /borrowings/my/:userId", () => {
-    it("should retrieve active loans for user", async () => {
+    it("should reject unauthenticated requests with 401", async () => {
+      const activeRes = await app.request(`/borrowings/active/${testUser.id}`);
+      expect(activeRes.status).toBe(401);
+
+      const myRes = await app.request(`/borrowings/my/${testUser.id}`);
+      expect(myRes.status).toBe(401);
+    });
+
+    it("should reject unauthorized user requesting another user's records with 403", async () => {
+      const otherUser = await createTestUser();
+      createdUserIds.push(otherUser.id);
+
+      const activeRes = await app.request(`/borrowings/active/${otherUser.id}`, {
+        headers: { cookie: userCookie }, // userCookie belongs to testUser
+      });
+      expect(activeRes.status).toBe(403);
+
+      const myRes = await app.request(`/borrowings/my/${otherUser.id}`, {
+        headers: { cookie: userCookie },
+      });
+      expect(myRes.status).toBe(403);
+    });
+
+    it("should allow user to retrieve their own active loans and history", async () => {
       const book = await createTestBook();
       createdBookIds.push(book.id);
 
       const createRes = await app.request("/borrowings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
         body: JSON.stringify({
           userId: testUser.id,
           bookId: book.id,
@@ -246,15 +333,31 @@ describe("Borrowings Routes Integration", () => {
       const borrowing = (await createRes.json()) as any;
       createdBorrowingIds.push(borrowing.id);
 
-      const activeRes = await app.request(`/borrowings/active/${testUser.id}`);
+      const activeRes = await app.request(`/borrowings/active/${testUser.id}`, {
+        headers: { cookie: userCookie },
+      });
       expect(activeRes.status).toBe(200);
       const activeList = (await activeRes.json()) as any[];
       expect(activeList.some((b) => b.id === borrowing.id)).toBe(true);
 
-      const myRes = await app.request(`/borrowings/my/${testUser.id}`);
+      const myRes = await app.request(`/borrowings/my/${testUser.id}`, {
+        headers: { cookie: userCookie },
+      });
       expect(myRes.status).toBe(200);
       const myData = (await myRes.json()) as any;
       expect(myData.books.some((b: any) => b.borrowingId === borrowing.id)).toBe(true);
+    });
+
+    it("should allow admin to view any user's active loans and history", async () => {
+      const activeRes = await app.request(`/borrowings/active/${testUser.id}`, {
+        headers: { cookie: adminCookie },
+      });
+      expect(activeRes.status).toBe(200);
+
+      const myRes = await app.request(`/borrowings/my/${testUser.id}`, {
+        headers: { cookie: adminCookie },
+      });
+      expect(myRes.status).toBe(200);
     });
   });
 });

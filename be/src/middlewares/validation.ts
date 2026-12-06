@@ -102,10 +102,86 @@ export const validateJsonRequest = <
 >(
   schema: BaseRequestSchema<TJson, TQuery, THeader, TParams, TCookie, TForm>,
 ) => {
-  const base = validateRequest(schema);
-
   return handlersFactory.createHandlers(
-    ...base,
+    validator("json", (value, _) => {
+      const result = schema.json?.safeParse(value);
+      if (!result?.success) {
+        throw new InvalidRequestError(
+          "json payload",
+          result?.error.issues.map(({ path, message, code }) => {
+            return {
+              property: path.join("."),
+              code,
+              message,
+            };
+          }),
+        );
+      }
+
+      return result?.data;
+    }),
+  );
+};
+
+export const validateParamRequest = <
+  TJson extends ZodRawShape = {},
+  TQuery extends ZodRawShape = {},
+  THeader extends ZodRawShape = {},
+  TParams extends ZodRawShape = {},
+  TCookie extends ZodRawShape = {},
+  TForm extends ZodRawShape = {},
+>(
+  schema: BaseRequestSchema<TJson, TQuery, THeader, TParams, TCookie, TForm>,
+) => {
+  return handlersFactory.createHandlers(
+    validator("param", (value, _) => {
+      const result = schema.param?.safeParse(value);
+      if (!result?.success) {
+        throw new InvalidRequestError(
+          "url parameter",
+          result?.error.issues.map(({ path, message, code }) => {
+            return {
+              property: path.join("."),
+              code,
+              message,
+            };
+          }),
+        );
+      }
+
+      return result?.data;
+    }),
+  );
+};
+
+export const validateParamAndJsonRequest = <
+  TJson extends ZodRawShape = {},
+  TQuery extends ZodRawShape = {},
+  THeader extends ZodRawShape = {},
+  TParams extends ZodRawShape = {},
+  TCookie extends ZodRawShape = {},
+  TForm extends ZodRawShape = {},
+>(
+  schema: BaseRequestSchema<TJson, TQuery, THeader, TParams, TCookie, TForm>,
+) => {
+  return handlersFactory.createHandlers(
+    validator("param", (value, _) => {
+      const result = schema.param?.safeParse(value);
+      if (!result?.success) {
+        throw new InvalidRequestError(
+          "url parameter",
+          result?.error.issues.map(({ path, message, code }) => {
+            return {
+              property: path.join("."),
+              code,
+              message,
+            };
+          }),
+        );
+      }
+
+      return result?.data;
+    }),
     validator("json", (value, _) => {
       const result = schema.json?.safeParse(value);
       if (!result?.success) {

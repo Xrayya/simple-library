@@ -15,3 +15,10 @@ export class UnknownError extends BaseError {
     super("UnknownError", message, 500);
   }
 }
+
+export class NotFoundError extends BaseError {
+  constructor(message: string = "Resource not found") {
+    super("NotFoundError", message, 404);
+  }
+}
+

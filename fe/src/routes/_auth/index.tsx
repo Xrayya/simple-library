@@ -38,13 +38,14 @@ import {
 } from "#/components/ui/select.tsx";
 import {
   bookCategories,
-  borrowBook,
   BorrowingStatus,
   type Book,
   type BookFilter,
   type Borrowing,
 } from "#/data.ts";
+import { backend } from "#/lib/backend.ts";
 import { bookListOptions, userActiveBorrowingsOptions } from "#/lib/query.ts";
+import { useSession } from "@hono/auth-js/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -60,20 +61,37 @@ import { useDeferredValue, useState } from "react";
 
 export const Route = createFileRoute("/_auth/")({ component: RouteComponent });
 
-const CURRENT_USER_ID = "u101";
-
 function ActionCell({
   book,
   activeBorrowing,
+  userId,
 }: {
   book: Book;
   activeBorrowing?: Borrowing;
+  userId?: string;
 }) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: async (bookId: string) => {
-      return borrowBook(CURRENT_USER_ID, bookId);
+      if (!userId) {
+        throw new Error("User not authenticated");
+      }
+      const res = await backend.borrowings.$post({
+        json: {
+          userId,
+          bookId,
+        },
+      });
+      if (!res.ok) {
+        const err = (await res
+          .json()
+          .catch(() => ({ message: "Failed to borrow book" }))) as {
+          message?: string;
+        };
+        throw new Error(err.message || "Failed to borrow book");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["books"] });
@@ -177,6 +195,8 @@ const defaultFormValues: AdvancedFormValues = {
 };
 
 function RouteComponent() {
+  const { data: session } = useSession();
+  const userId = session?.user?.id;
   const [globalFilter, setGlobalFilter] = useState("");
   const deferredFilter = useDeferredValue(globalFilter);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
@@ -228,9 +248,10 @@ function RouteComponent() {
     }),
   );
 
-  const { data: activeBorrowings } = useQuery(
-    userActiveBorrowingsOptions(CURRENT_USER_ID),
-  );
+  const { data: activeBorrowings } = useQuery({
+    ...userActiveBorrowingsOptions(userId ?? ""),
+    enabled: Boolean(userId),
+  });
 
   // Initial loading only
   if (isPending && !data) {
@@ -524,6 +545,7 @@ function RouteComponent() {
                       <ActionCell
                         book={info.row.original}
                         activeBorrowing={activeBorrowing}
+                        userId={userId}
                       />
                     );
                   },

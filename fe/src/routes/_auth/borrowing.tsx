@@ -4,6 +4,7 @@ import { Input } from "#/components/ui/input.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { BorrowingStatus, type BorrowedBook } from "#/data.ts";
 import { userBorrowedBookListOptions } from "#/lib/query.ts";
+import { useSession } from "@hono/auth-js/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
@@ -51,9 +52,9 @@ function StatusCell({ status }: { status?: BorrowingStatus }) {
   }
 }
 
-const currentUserId = "u101";
-
 function RouteComponent() {
+  const { data: session } = useSession();
+  const userId = session?.user?.id;
   const [globalFilter, setGlobalFilter] = useState("");
   const deferredFilter = useDeferredValue(globalFilter);
   const [pagination, setPagination] = useState<PaginationState>({
@@ -62,13 +63,14 @@ function RouteComponent() {
   });
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const { data, isPending, isFetching, isPlaceholderData, error } = useQuery(
-    userBorrowedBookListOptions(currentUserId, {
+  const { data, isPending, isFetching, isPlaceholderData, error } = useQuery({
+    ...userBorrowedBookListOptions(userId ?? "", {
       searchString: deferredFilter,
       pagination,
       sorting,
     }),
-  );
+    enabled: Boolean(userId),
+  });
 
   // Initial loading only
   if (isPending && !data) {

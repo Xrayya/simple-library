@@ -498,4 +498,202 @@ describe("Borrowings Routes Integration", () => {
       expect(cancelled.status).toBe(5);
     });
   });
+
+  describe("POST /borrowings/:borrowingId/renew", () => {
+    it("should reject unauthenticated renewal with 401", async () => {
+      const res = await app.request(`/borrowings/550e8400-e29b-41d4-a716-446655440000/renew`, {
+        method: "POST",
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("should allow patron to renew their active borrowed book extending due date by 7 days", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      // Create borrowing
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      // Transition to Borrowed (2)
+      const borrowRes = await app.request(`/borrowings/${borrowing.id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
+        body: JSON.stringify({ status: 2 }),
+      });
+      const activeBorrowing = (await borrowRes.json()) as any;
+      const initialDueDate = new Date(activeBorrowing.dueDate).getTime();
+
+      // Patron renews the loan
+      const renewRes = await app.request(`/borrowings/${borrowing.id}/renew`, {
+        method: "POST",
+        headers: { cookie: userCookie },
+      });
+      expect(renewRes.status).toBe(200);
+      const renewed = (await renewRes.json()) as any;
+      expect(renewed.renewalCount).toBe(1);
+
+      const newDueDate = new Date(renewed.dueDate).getTime();
+      const differenceInDays = Math.round((newDueDate - initialDueDate) / (1000 * 60 * 60 * 24));
+      expect(differenceInDays).toBe(7);
+    });
+
+    it("should forbid patron from renewing another patron's loan with 403", async () => {
+      const otherUser = await createTestUser();
+      createdUserIds.push(otherUser.id);
+      const otherCookie = await createTestAuthCookie({ role: 0, userId: otherUser.id });
+
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      await app.request(`/borrowings/${borrowing.id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
+        body: JSON.stringify({ status: 2 }),
+      });
+
+      // otherUser tries to renew testUser's loan
+      const renewRes = await app.request(`/borrowings/${borrowing.id}/renew`, {
+        method: "POST",
+        headers: { cookie: otherCookie },
+      });
+      expect(renewRes.status).toBe(403);
+    });
+
+    it("should prevent renewing beyond the maximum allowed limit (limit: 1)", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      await app.request(`/borrowings/${borrowing.id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
+        body: JSON.stringify({ status: 2 }),
+      });
+
+      // First renewal succeeds
+      const firstRenew = await app.request(`/borrowings/${borrowing.id}/renew`, {
+        method: "POST",
+        headers: { cookie: userCookie },
+      });
+      expect(firstRenew.status).toBe(200);
+
+      // Second renewal must fail with 409
+      const secondRenew = await app.request(`/borrowings/${borrowing.id}/renew`, {
+        method: "POST",
+        headers: { cookie: userCookie },
+      });
+      expect(secondRenew.status).toBe(409);
+    });
+
+    it("should reject renewal if loan is not currently Borrowed (2)", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      // Attempt to renew a Requested (0) record
+      const renewRes = await app.request(`/borrowings/${borrowing.id}/renew`, {
+        method: "POST",
+        headers: { cookie: userCookie },
+      });
+      expect(renewRes.status).toBe(409);
+    });
+
+    it("should allow admin to renew any patron's loan", async () => {
+      const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
+      createdBookIds.push(book.id);
+
+      const createRes = await app.request("/borrowings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          userId: testUser.id,
+          bookId: book.id,
+        }),
+      });
+      const borrowing = (await createRes.json()) as any;
+      createdBorrowingIds.push(borrowing.id);
+
+      await app.request(`/borrowings/${borrowing.id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: adminCookie,
+        },
+        body: JSON.stringify({ status: 2 }),
+      });
+
+      // Admin renews
+      const renewRes = await app.request(`/borrowings/${borrowing.id}/renew`, {
+        method: "POST",
+        headers: { cookie: adminCookie },
+      });
+      expect(renewRes.status).toBe(200);
+      const renewed = (await renewRes.json()) as any;
+      expect(renewed.renewalCount).toBe(1);
+    });
+  });
 });

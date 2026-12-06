@@ -14,6 +14,7 @@ import {
   getAdminBorrowings,
   getUserActiveBorrowings,
   getUserBorrowedBooks,
+  renewBorrowing,
   updateBorrowingStatus,
 } from "../services/borrowings";
 import {
@@ -22,6 +23,7 @@ import {
   getBorrowingsSchema,
   getUserActiveBorrowingsSchema,
   getUserBorrowedBooksSchema,
+  renewBorrowingSchema,
   updateBorrowingStatusSchema,
 } from "../validation-schema/borrowing";
 
@@ -101,6 +103,21 @@ export const borrowingRoutes = new Hono()
       const { borrowingId } = c.req.valid("param");
       const currentUser = c.get("currentUser");
       const result = await cancelBorrowingRequest(
+        borrowingId,
+        currentUser.id,
+        currentUser.role === 1,
+      );
+      return c.json(result);
+    },
+  )
+  .post(
+    "/:borrowingId/renew",
+    authGuard(),
+    ...validateParamRequest(renewBorrowingSchema),
+    async (c) => {
+      const { borrowingId } = c.req.valid("param");
+      const currentUser = c.get("currentUser");
+      const result = await renewBorrowing(
         borrowingId,
         currentUser.id,
         currentUser.role === 1,

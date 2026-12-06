@@ -90,3 +90,14 @@ export const cancelBorrowingSchema = new BaseRequestSchema({
   querySchema: z.object({}),
 });
 
+export const renewBorrowingSchema = new BaseRequestSchema({
+  jsonSchema: z.object({}),
+  cookieSchema: z.object({}),
+  formSchema: z.object({}),
+  headerSchema: z.object({}),
+  paramSchema: z.object({
+    borrowingId: z.string().uuid("Invalid borrowing ID format"),
+  }),
+  querySchema: z.object({}),
+});
+

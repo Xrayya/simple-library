@@ -8,6 +8,7 @@ export type AdminBorrowingResult = {
   userId: string;
   bookId: string;
   status: number;
+  renewalCount: number;
   requestDate: string;
   borrowedDate?: string;
   dueDate?: string;
@@ -31,6 +32,7 @@ export type BorrowedBookResult = {
   availableCopies: number;
   borrowingId: string;
   status: number;
+  renewalCount: number;
   requestDate: string;
   borrowedDate?: string;
   dueDate?: string;
@@ -157,6 +159,7 @@ export async function getUserActiveBorrowings(userId: string) {
     userId: b.userId,
     bookId: b.bookId,
     status: b.status,
+    renewalCount: b.renewalCount,
     requestDate: b.requestDate.toISOString(),
     borrowedDate: b.borrowedDate?.toISOString() ?? undefined,
     dueDate: b.dueDate?.toISOString() ?? undefined,
@@ -229,6 +232,7 @@ export async function getUserBorrowedBooks(
       availableCopies: books.availableCopies,
       borrowingId: borrowings.id,
       status: borrowings.status,
+      renewalCount: borrowings.renewalCount,
       requestDate: borrowings.requestDate,
       borrowedDate: borrowings.borrowedDate,
       dueDate: borrowings.dueDate,
@@ -333,6 +337,7 @@ export async function getAdminBorrowings(query?: {
       userId: borrowings.userId,
       bookId: borrowings.bookId,
       status: borrowings.status,
+      renewalCount: borrowings.renewalCount,
       requestDate: borrowings.requestDate,
       borrowedDate: borrowings.borrowedDate,
       dueDate: borrowings.dueDate,
@@ -500,6 +505,73 @@ export async function cancelBorrowingRequest(
       .update(borrowings)
       .set({
         status: 5, // Rejected / Cancelled
+        updatedAt: now,
+      })
+      .where(eq(borrowings.id, borrowingId))
+      .returning();
+
+    return {
+      ...updated,
+      requestDate: updated.requestDate.toISOString(),
+      borrowedDate: updated.borrowedDate?.toISOString() ?? undefined,
+      dueDate: updated.dueDate?.toISOString() ?? undefined,
+      returnedDate: updated.returnedDate?.toISOString() ?? undefined,
+    };
+  });
+}
+
+export async function renewBorrowing(
+  borrowingId: string,
+  requestingUserId: string,
+  isAdmin: boolean,
+) {
+  await updateOverdueBorrowings();
+
+  return await db.transaction(async (tx) => {
+    const [borrowing] = await tx
+      .select()
+      .from(borrowings)
+      .where(eq(borrowings.id, borrowingId))
+      .limit(1);
+
+    if (!borrowing) {
+      throw new NotFoundError("Borrowing record not found");
+    }
+
+    if (!isAdmin && borrowing.userId !== requestingUserId) {
+      throw new ForbiddenError("Forbidden: Cannot renew another patron's loan");
+    }
+
+    if (borrowing.status !== 2) {
+      if (borrowing.status === 4) {
+        throw new ConflictError(
+          "Overdue loans cannot be renewed. Please return the book to the library.",
+        );
+      }
+      throw new ConflictError("Only currently borrowed books can be renewed");
+    }
+
+    const now = new Date();
+    if (borrowing.dueDate && borrowing.dueDate < now) {
+      throw new ConflictError(
+        "Overdue loans cannot be renewed. Please return the book to the library.",
+      );
+    }
+
+    if (!isAdmin && borrowing.renewalCount >= 1) {
+      throw new ConflictError(
+        "Maximum renewals reached (limit: 1 renewal per loan)",
+      );
+    }
+
+    const baseDueDate = borrowing.dueDate ?? now;
+    const newDueDate = new Date(baseDueDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    const [updated] = await tx
+      .update(borrowings)
+      .set({
+        dueDate: newDueDate,
+        renewalCount: borrowing.renewalCount + 1,
         updatedAt: now,
       })
       .where(eq(borrowings.id, borrowingId))

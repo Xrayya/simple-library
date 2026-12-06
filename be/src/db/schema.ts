@@ -105,6 +105,7 @@ export const borrowings = pgTable(
     borrowedDate: timestamp("borrowedDate", { mode: "date" }),
     dueDate: timestamp("dueDate", { mode: "date" }),
     returnedDate: timestamp("returnedDate", { mode: "date" }),
+    renewalCount: integer("renewalCount").notNull().default(0),
     createdAt: timestamp("createdAt", { mode: "date" }).defaultNow().notNull(),
     updatedAt: timestamp("updatedAt", { mode: "date" }).defaultNow().notNull(),
   },

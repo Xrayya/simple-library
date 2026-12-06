@@ -14,9 +14,15 @@ export type Book = {
 };
 
 export type BookFilter = {
-  searchString: string;
-  pagination: PaginationState;
-  sorting: SortingState;
+  searchString?: string;
+  title?: string;
+  categoryName?: string;
+  publisher?: string;
+  minYear?: number;
+  maxYear?: number;
+  availableOnly?: boolean;
+  pagination?: PaginationState;
+  sorting?: SortingState;
 };
 
 export const mockBooks: Book[] = [
@@ -282,6 +288,10 @@ export const mockBooks: Book[] = [
   },
 ];
 
+export const bookCategories = Array.from(
+  new Set(mockBooks.map((b) => b.categoryName)),
+).sort();
+
 export function getBooks(filter?: BookFilter): {
   books: Book[];
   totalBookCount: number;
@@ -295,6 +305,37 @@ export function getBooks(filter?: BookFilter): {
         book.title.toLowerCase().includes(search) ||
         book.description.toLowerCase().includes(search),
     );
+  }
+
+  if (filter?.title) {
+    const title = filter.title.toLowerCase();
+    result = result.filter((book) => book.title.toLowerCase().includes(title));
+  }
+
+  if (filter?.categoryName && filter.categoryName !== "all") {
+    result = result.filter(
+      (book) =>
+        book.categoryName.toLowerCase() === filter.categoryName!.toLowerCase(),
+    );
+  }
+
+  if (filter?.publisher) {
+    const publisher = filter.publisher.toLowerCase();
+    result = result.filter((book) =>
+      book.publisher.toLowerCase().includes(publisher),
+    );
+  }
+
+  if (filter?.minYear !== undefined && !Number.isNaN(filter.minYear)) {
+    result = result.filter((book) => book.year >= filter.minYear!);
+  }
+
+  if (filter?.maxYear !== undefined && !Number.isNaN(filter.maxYear)) {
+    result = result.filter((book) => book.year <= filter.maxYear!);
+  }
+
+  if (filter?.availableOnly) {
+    result = result.filter((book) => book.availableCopies > 0);
   }
 
   if (filter?.sorting) {

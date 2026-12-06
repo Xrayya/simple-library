@@ -10,18 +10,51 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "#/components/ui/alert-dialog.tsx";
+import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "#/components/ui/card.tsx";
+import { Checkbox } from "#/components/ui/checkbox.tsx";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "#/components/ui/collapsible.tsx";
+import { Input } from "#/components/ui/input.tsx";
+import { Label } from "#/components/ui/label.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "#/components/ui/select.tsx";
+import {
+  bookCategories,
   borrowBook,
   BorrowingStatus,
   type Book,
+  type BookFilter,
   type Borrowing,
 } from "#/data.ts";
 import { bookListOptions, userActiveBorrowingsOptions } from "#/lib/query.ts";
-import { Input } from "@base-ui/react";
+import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
+import {
+  ChevronDown,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
 export const Route = createFileRoute("/_auth/")({ component: RouteComponent });
@@ -54,28 +87,30 @@ function ActionCell({
     switch (activeBorrowing.status) {
       case BorrowingStatus.Requested:
         return (
-          <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-500 ring-1 ring-amber-500/20 ring-inset">
+          <Badge
+            variant="outline"
+            className="border-amber-500/30 text-amber-500"
+          >
             Requested
-          </span>
+          </Badge>
         );
       case BorrowingStatus.ReadyToPickUp:
         return (
-          <span className="inline-flex items-center rounded-md bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-500 ring-1 ring-blue-500/20 ring-inset">
+          <Badge variant="outline" className="border-blue-500/30 text-blue-500">
             Ready to Pick Up
-          </span>
+          </Badge>
         );
       case BorrowingStatus.Borrowed:
         return (
-          <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-500 ring-1 ring-emerald-500/20 ring-inset">
+          <Badge
+            variant="outline"
+            className="border-emerald-500/30 text-emerald-500"
+          >
             Borrowed
-          </span>
+          </Badge>
         );
       case BorrowingStatus.Overdue:
-        return (
-          <span className="inline-flex items-center rounded-md bg-rose-500/10 px-2 py-1 text-xs font-medium text-rose-500 ring-1 ring-rose-500/20 ring-inset">
-            Overdue
-          </span>
-        );
+        return <Badge variant="destructive">Overdue</Badge>;
       default:
         break;
     }
@@ -83,11 +118,7 @@ function ActionCell({
 
   // If book has no copies left
   if (book.availableCopies <= 0) {
-    return (
-      <span className="inline-flex items-center rounded-md bg-zinc-500/10 px-2 py-1 text-xs font-medium text-zinc-400 ring-1 ring-zinc-500/20 ring-inset">
-        Out of Stock
-      </span>
-    );
+    return <Badge variant="secondary">Out of Stock</Badge>;
   }
 
   // Otherwise, allow borrowing
@@ -126,18 +157,71 @@ function ActionCell({
   );
 }
 
+type AdvancedFormValues = {
+  title: string;
+  categoryName: string;
+  publisher: string;
+  minYear: string;
+  maxYear: string;
+  availableOnly: boolean;
+};
+
+const defaultFormValues: AdvancedFormValues = {
+  title: "",
+  categoryName: "all",
+  publisher: "",
+  minYear: "",
+  maxYear: "",
+  availableOnly: false,
+};
+
 function RouteComponent() {
   const [globalFilter, setGlobalFilter] = useState("");
   const deferredFilter = useDeferredValue(globalFilter);
+  const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
+
+  type AdvancedCriteria = Omit<
+    BookFilter,
+    "searchString" | "pagination" | "sorting"
+  >;
+  const [advancedFilters, setAdvancedFilters] = useState<AdvancedCriteria>({});
+
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([]);
 
+  const form = useForm({
+    defaultValues: defaultFormValues,
+    onSubmit: async ({ value }) => {
+      setAdvancedFilters({
+        title: value.title.trim() || undefined,
+        categoryName:
+          value.categoryName === "all" ? undefined : value.categoryName,
+        publisher: value.publisher.trim() || undefined,
+        minYear: value.minYear ? Number(value.minYear) : undefined,
+        maxYear: value.maxYear ? Number(value.maxYear) : undefined,
+        availableOnly: value.availableOnly || undefined,
+      });
+      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+    },
+  });
+
+  const handleReset = () => {
+    form.reset();
+    setAdvancedFilters({});
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  };
+
+  const activeFilterCount = Object.values(advancedFilters).filter(
+    (v) => v !== undefined && v !== "",
+  ).length;
+
   const { data, isPending, isFetching, isPlaceholderData, error } = useQuery(
     bookListOptions({
       searchString: deferredFilter,
+      ...advancedFilters,
       pagination,
       sorting,
     }),
@@ -159,17 +243,239 @@ function RouteComponent() {
   return (
     <div className="flex flex-col gap-10 p-8">
       <section>
-        <h3 className="mb-4 text-lg font-semibold">Books</h3>
+        <div className="mb-4 flex flex-col gap-1">
+          <h3 className="text-lg font-semibold">Books</h3>
+          <p className="text-sm text-muted-foreground">
+            Explore and search available library books.
+          </p>
+        </div>
+
         <div className="space-y-4">
-          <Input
-            value={globalFilter ?? ""}
-            onChange={(e) => {
-              setGlobalFilter(e.target.value);
-              setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-            }}
-            placeholder="Search books..."
-            className="max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              value={globalFilter ?? ""}
+              onChange={(e) => {
+                setGlobalFilter(e.target.value);
+                setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+              }}
+              placeholder="Search books by title or description..."
+              className="max-w-sm"
+            />
+
+            <Collapsible
+              open={isAdvancedOpen}
+              onOpenChange={setIsAdvancedOpen}
+              className="w-full sm:w-auto"
+            >
+              <CollapsibleTrigger
+                render={
+                  <Button variant="outline" className="flex items-center gap-2">
+                    <SlidersHorizontal className="size-4" />
+                    <span>Advanced Search</span>
+                    {activeFilterCount > 0 && (
+                      <Badge
+                        variant="secondary"
+                        className="px-1.5 py-0 text-xs"
+                      >
+                        {activeFilterCount}
+                      </Badge>
+                    )}
+                    <ChevronDown
+                      className={`size-3.5 transition-transform duration-200 ${
+                        isAdvancedOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </Button>
+                }
+              />
+            </Collapsible>
+
+            {activeFilterCount > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleReset}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3.5" />
+                Clear advanced filters
+              </Button>
+            )}
+          </div>
+
+          <Collapsible open={isAdvancedOpen} onOpenChange={setIsAdvancedOpen}>
+            <CollapsibleContent className="animate-in duration-200 fade-in slide-in-from-top-2">
+              <Card className="mt-2">
+                <CardHeader>
+                  <CardTitle>Advanced Book Search</CardTitle>
+                  <CardDescription>
+                    Filter books by specific attributes including title,
+                    category, publisher, year, or availability.
+                  </CardDescription>
+                </CardHeader>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    form.handleSubmit();
+                  }}
+                >
+                  <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <form.Field
+                      name="title"
+                      children={(field) => (
+                        <div className="space-y-1.5">
+                          <Label htmlFor={field.name}>Title</Label>
+                          <Input
+                            id={field.name}
+                            name={field.name}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            placeholder="e.g. Clean Code"
+                          />
+                        </div>
+                      )}
+                    />
+
+                    <form.Field
+                      name="categoryName"
+                      children={(field) => (
+                        <div className="space-y-1.5">
+                          <Label htmlFor={field.name}>Category</Label>
+                          <Select
+                            value={field.state.value}
+                            onValueChange={(val) =>
+                              field.handleChange(val as string)
+                            }
+                          >
+                            <SelectTrigger id={field.name} className="w-full">
+                              <SelectValue placeholder="All Categories" />
+                            </SelectTrigger>
+                            <SelectContent side="bottom">
+                              <SelectItem value="all">
+                                All Categories
+                              </SelectItem>
+                              {bookCategories.map((cat) => (
+                                <SelectItem key={cat} value={cat}>
+                                  {cat}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                    />
+
+                    <form.Field
+                      name="publisher"
+                      children={(field) => (
+                        <div className="space-y-1.5">
+                          <Label htmlFor={field.name}>Publisher</Label>
+                          <Input
+                            id={field.name}
+                            name={field.name}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            placeholder="e.g. O'Reilly"
+                          />
+                        </div>
+                      )}
+                    />
+
+                    <form.Field
+                      name="minYear"
+                      children={(field) => (
+                        <div className="space-y-1.5">
+                          <Label htmlFor={field.name}>
+                            Published From (Year)
+                          </Label>
+                          <Input
+                            id={field.name}
+                            name={field.name}
+                            type="number"
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            placeholder="e.g. 2000"
+                          />
+                        </div>
+                      )}
+                    />
+
+                    <form.Field
+                      name="maxYear"
+                      children={(field) => (
+                        <div className="space-y-1.5">
+                          <Label htmlFor={field.name}>
+                            Published To (Year)
+                          </Label>
+                          <Input
+                            id={field.name}
+                            name={field.name}
+                            type="number"
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            placeholder="e.g. 2026"
+                          />
+                        </div>
+                      )}
+                    />
+
+                    <form.Field
+                      name="availableOnly"
+                      children={(field) => (
+                        <div className="flex flex-col justify-end space-y-2 pb-1">
+                          <div className="flex items-center gap-2">
+                            <Checkbox
+                              id={field.name}
+                              checked={field.state.value}
+                              onCheckedChange={(checked) =>
+                                field.handleChange(Boolean(checked))
+                              }
+                            />
+                            <Label
+                              htmlFor={field.name}
+                              className="cursor-pointer text-sm"
+                            >
+                              Available copies only
+                            </Label>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Hide books currently out of stock
+                          </p>
+                        </div>
+                      )}
+                    />
+                  </CardContent>
+
+                  <CardFooter className="flex items-center justify-end gap-2 border-t pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleReset}
+                      className="flex items-center gap-1.5"
+                    >
+                      <RotateCcw className="size-3.5" />
+                      Reset
+                    </Button>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      className="flex items-center gap-1.5"
+                    >
+                      <Search className="size-3.5" />
+                      Apply Filters
+                    </Button>
+                  </CardFooter>
+                </form>
+              </Card>
+            </CollapsibleContent>
+          </Collapsible>
+
           <div
             className={
               isFetching || isPlaceholderData

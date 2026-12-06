@@ -20,7 +20,8 @@ import {
 } from "#/components/ui/select.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Textarea } from "#/components/ui/textarea.tsx";
-import { bookCategories, createBook, type NewBookInput } from "#/data.ts";
+import { bookCategories, type NewBookInput } from "#/data.ts";
+import { backend } from "#/lib/backend.ts";
 import { bookListOptions } from "#/lib/query.ts";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,7 +45,22 @@ function AddBookDialog({
 
   const mutation = useMutation({
     mutationFn: async (data: NewBookInput) => {
-      return createBook(data);
+      const res = await backend.books.$post({
+        json: {
+          title: data.title,
+          categoryName: data.categoryName,
+          publisher: data.publisher,
+          year: data.year,
+          edition: data.edition,
+          totalCopies: data.totalCopies,
+          description: data.description,
+          coverUrl: data.coverUrl || undefined,
+        },
+      });
+      if (!res.ok) {
+        throw new Error("Failed to create book");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["books"] });

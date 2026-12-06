@@ -1,8 +1,4 @@
 import {
-  getAdminBorrowings,
-  getUserActiveBorrowings,
-  getUserBorrowedBooks,
-  getUserById,
   type AdminBorrowing,
   type AdminBorrowingFilter,
   type Book,
@@ -63,7 +59,24 @@ export function userBorrowedBookListOptions(
       books: BorrowedBook[];
       totalBookCount: number;
     }> => {
-      return getUserBorrowedBooks(userId, filter);
+      const sorting = filter?.sorting?.[0];
+      const res = await backend.borrowings.my[":userId"].$get({
+        param: { userId },
+        query: {
+          searchString: filter?.searchString || undefined,
+          pageIndex: filter?.pagination?.pageIndex,
+          pageSize: filter?.pagination?.pageSize,
+          sortBy: sorting?.id,
+          sortDesc: sorting !== undefined ? sorting.desc : undefined,
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch borrowed books");
+      }
+
+      const data = await res.json();
+      return data as { books: BorrowedBook[]; totalBookCount: number };
     },
   });
 }
@@ -76,7 +89,25 @@ export function adminBorrowingListOptions(filter?: AdminBorrowingFilter) {
       borrowings: AdminBorrowing[];
       totalCount: number;
     }> => {
-      return getAdminBorrowings(filter);
+      const sorting = filter?.sorting?.[0];
+      const res = await backend.borrowings.$get({
+        query: {
+          userId: filter?.userId || undefined,
+          bookId: filter?.bookId || undefined,
+          searchString: filter?.searchString || undefined,
+          pageIndex: filter?.pagination?.pageIndex,
+          pageSize: filter?.pagination?.pageSize,
+          sortBy: sorting?.id,
+          sortDesc: sorting !== undefined ? sorting.desc : undefined,
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch admin borrowings");
+      }
+
+      const data = await res.json();
+      return data as { borrowings: AdminBorrowing[]; totalCount: number };
     },
   });
 }
@@ -85,7 +116,20 @@ export function adminUserDetailOptions(userId: string) {
   return queryOptions({
     queryKey: ["admin-user", userId] as const,
     queryFn: async (): Promise<User | undefined> => {
-      return getUserById(userId);
+      const res = await backend.users[":userId"].$get({
+        param: { userId },
+      });
+
+      if (res.status === 404) {
+        return undefined;
+      }
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch user details");
+      }
+
+      const data = await res.json();
+      return data as User;
     },
   });
 }
@@ -116,7 +160,16 @@ export function userActiveBorrowingsOptions(userId: string) {
   return queryOptions({
     queryKey: ["user-active-borrowings", userId] as const,
     queryFn: async (): Promise<Borrowing[]> => {
-      return getUserActiveBorrowings(userId);
+      const res = await backend.borrowings.active[":userId"].$get({
+        param: { userId },
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch active borrowings");
+      }
+
+      const data = await res.json();
+      return data as Borrowing[];
     },
   });
 }

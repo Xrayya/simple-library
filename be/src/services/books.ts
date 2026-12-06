@@ -1,7 +1,12 @@
 import { and, asc, count, desc, eq, gt, gte, ilike, lte, or, type SQL } from "drizzle-orm";
 import { db } from "../db/db";
 import { books, type BookEntity } from "../db/schema";
-import type { GetBooksQuery } from "../validation-schema/book";
+import { NotFoundError } from "../exceptions/base";
+import type {
+  CreateBookInput,
+  GetBooksQuery,
+  UpdateBookInput,
+} from "../validation-schema/book";
 
 export async function getBooks(query?: GetBooksQuery): Promise<{
   books: BookEntity[];
@@ -95,4 +100,80 @@ export async function getBooks(query?: GetBooksQuery): Promise<{
     books: items,
     totalBookCount,
   };
+}
+
+export async function getBookById(id: string): Promise<BookEntity> {
+  const [book] = await db.select().from(books).where(eq(books.id, id)).limit(1);
+  if (!book) {
+    throw new NotFoundError(`Book with ID '${id}' not found`);
+  }
+  return book;
+}
+
+export async function createBook(input: CreateBookInput): Promise<BookEntity> {
+  const total = input.totalCopies ?? 1;
+  const [created] = await db
+    .insert(books)
+    .values({
+      title: input.title,
+      publisher: input.publisher,
+      year: input.year,
+      edition: input.edition ?? 1,
+      description: input.description,
+      categoryName: input.categoryName,
+      coverUrl: input.coverUrl || null,
+      totalCopies: total,
+      availableCopies: total,
+    })
+    .returning();
+
+  return created;
+}
+
+export async function updateBook(
+  id: string,
+  input: UpdateBookInput,
+): Promise<BookEntity> {
+  const existing = await getBookById(id);
+
+  let newAvailable = input.availableCopies;
+  if (input.totalCopies !== undefined && input.availableCopies === undefined) {
+    const loanedCopies = existing.totalCopies - existing.availableCopies;
+    newAvailable = Math.max(0, input.totalCopies - loanedCopies);
+  }
+
+  const [updated] = await db
+    .update(books)
+    .set({
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.publisher !== undefined ? { publisher: input.publisher } : {}),
+      ...(input.year !== undefined ? { year: input.year } : {}),
+      ...(input.edition !== undefined ? { edition: input.edition } : {}),
+      ...(input.description !== undefined
+        ? { description: input.description }
+        : {}),
+      ...(input.categoryName !== undefined
+        ? { categoryName: input.categoryName }
+        : {}),
+      ...(input.coverUrl !== undefined
+        ? { coverUrl: input.coverUrl || null }
+        : {}),
+      ...(input.totalCopies !== undefined
+        ? { totalCopies: input.totalCopies }
+        : {}),
+      ...(newAvailable !== undefined
+        ? { availableCopies: newAvailable }
+        : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(books.id, id))
+    .returning();
+
+  return updated;
+}
+
+export async function deleteBook(id: string): Promise<{ success: true }> {
+  await getBookById(id);
+  await db.delete(books).where(eq(books.id, id));
+  return { success: true };
 }

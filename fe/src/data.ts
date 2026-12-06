@@ -570,8 +570,18 @@ export type AdminBorrowing = Borrowing & {
   userEmail: string;
 };
 
+export function getUserById(id: string): User | undefined {
+  return mockUsers.find((u) => u.id === id);
+}
+
+export function getBookById(id: string): Book | undefined {
+  return mockBooks.find((b) => b.id === id);
+}
+
 export type AdminBorrowingFilter = {
   searchString?: string;
+  userId?: string;
+  bookId?: string;
   pagination?: PaginationState;
   sorting?: SortingState;
 };
@@ -603,6 +613,14 @@ export function getAdminBorrowings(filter?: AdminBorrowingFilter): {
       userEmail: user?.email ?? "",
     };
   });
+
+  if (filter?.userId) {
+    result = result.filter((item) => item.userId === filter.userId);
+  }
+
+  if (filter?.bookId) {
+    result = result.filter((item) => item.bookId === filter.bookId);
+  }
 
   if (filter?.searchString) {
     const search = filter.searchString.toLowerCase();

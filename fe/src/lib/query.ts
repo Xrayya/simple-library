@@ -1,12 +1,15 @@
 import {
   getAdminBorrowings,
+  getBookById,
   getBooks,
   getUserBorrowedBooks,
+  getUserById,
   type AdminBorrowing,
   type AdminBorrowingFilter,
   type Book,
   type BookFilter,
   type BorrowedBook,
+  type User,
 } from "#/data.ts";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
@@ -71,6 +74,24 @@ export function adminBorrowingListOptions(filter?: AdminBorrowingFilter) {
       totalCount: number;
     }> => {
       return getAdminBorrowings(filter);
+    },
+  });
+}
+
+export function adminUserDetailOptions(userId: string) {
+  return queryOptions({
+    queryKey: ["admin-user", userId] as const,
+    queryFn: async (): Promise<User | undefined> => {
+      return getUserById(userId);
+    },
+  });
+}
+
+export function adminBookDetailOptions(bookId: string) {
+  return queryOptions({
+    queryKey: ["admin-book", bookId] as const,
+    queryFn: async (): Promise<Book | undefined> => {
+      return getBookById(bookId);
     },
   });
 }

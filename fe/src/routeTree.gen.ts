@@ -13,7 +13,8 @@ import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
 import { Route as AuthBorrowingRouteImport } from './routes/_auth/borrowing'
 import { Route as AuthAdminBorrowingsRouteImport } from './routes/_auth/admin/borrowings'
-import { Route as AuthAdminUsersRouteImport } from './routes/_auth/admin/users'
+import { Route as AuthAdminBooksBookIdRouteImport } from './routes/_auth/admin/books/$bookId'
+import { Route as AuthAdminUsersUserIdRouteImport } from './routes/_auth/admin/users/$userId'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -34,9 +35,14 @@ const AuthAdminBorrowingsRoute = AuthAdminBorrowingsRouteImport.update({
   path: '/admin/borrowings',
   getParentRoute: () => AuthRoute,
 } as any)
-const AuthAdminUsersRoute = AuthAdminUsersRouteImport.update({
-  id: '/admin/users',
-  path: '/admin/users',
+const AuthAdminBooksBookIdRoute = AuthAdminBooksBookIdRouteImport.update({
+  id: '/admin/books/$bookId',
+  path: '/admin/books/$bookId',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthAdminUsersUserIdRoute = AuthAdminUsersUserIdRouteImport.update({
+  id: '/admin/users/$userId',
+  path: '/admin/users/$userId',
   getParentRoute: () => AuthRoute,
 } as any)
 
@@ -44,13 +50,15 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthIndexRoute
   '/borrowing': typeof AuthBorrowingRoute
   '/admin/borrowings': typeof AuthAdminBorrowingsRoute
-  '/admin/users': typeof AuthAdminUsersRoute
+  '/admin/books/$bookId': typeof AuthAdminBooksBookIdRoute
+  '/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
 }
 export interface FileRoutesByTo {
   '/borrowing': typeof AuthBorrowingRoute
   '/': typeof AuthIndexRoute
   '/admin/borrowings': typeof AuthAdminBorrowingsRoute
-  '/admin/users': typeof AuthAdminUsersRoute
+  '/admin/books/$bookId': typeof AuthAdminBooksBookIdRoute
+  '/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -58,20 +66,32 @@ export interface FileRoutesById {
   '/_auth/borrowing': typeof AuthBorrowingRoute
   '/_auth/': typeof AuthIndexRoute
   '/_auth/admin/borrowings': typeof AuthAdminBorrowingsRoute
-  '/_auth/admin/users': typeof AuthAdminUsersRoute
+  '/_auth/admin/books/$bookId': typeof AuthAdminBooksBookIdRoute
+  '/_auth/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/borrowing' | '/admin/borrowings' | '/admin/users'
+  fullPaths:
+    | '/'
+    | '/borrowing'
+    | '/admin/borrowings'
+    | '/admin/books/$bookId'
+    | '/admin/users/$userId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/borrowing' | '/' | '/admin/borrowings' | '/admin/users'
+  to:
+    | '/borrowing'
+    | '/'
+    | '/admin/borrowings'
+    | '/admin/books/$bookId'
+    | '/admin/users/$userId'
   id:
     | '__root__'
     | '/_auth'
     | '/_auth/borrowing'
     | '/_auth/'
     | '/_auth/admin/borrowings'
-    | '/_auth/admin/users'
+    | '/_auth/admin/books/$bookId'
+    | '/_auth/admin/users/$userId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -108,11 +128,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthAdminBorrowingsRouteImport
       parentRoute: typeof AuthRoute
     }
-    '/_auth/admin/users': {
-      id: '/_auth/admin/users'
-      path: '/admin/users'
-      fullPath: '/admin/users'
-      preLoaderRoute: typeof AuthAdminUsersRouteImport
+    '/_auth/admin/books/$bookId': {
+      id: '/_auth/admin/books/$bookId'
+      path: '/admin/books/$bookId'
+      fullPath: '/admin/books/$bookId'
+      preLoaderRoute: typeof AuthAdminBooksBookIdRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/admin/users/$userId': {
+      id: '/_auth/admin/users/$userId'
+      path: '/admin/users/$userId'
+      fullPath: '/admin/users/$userId'
+      preLoaderRoute: typeof AuthAdminUsersUserIdRouteImport
       parentRoute: typeof AuthRoute
     }
   }
@@ -122,14 +149,16 @@ interface AuthRouteChildren {
   AuthBorrowingRoute: typeof AuthBorrowingRoute
   AuthIndexRoute: typeof AuthIndexRoute
   AuthAdminBorrowingsRoute: typeof AuthAdminBorrowingsRoute
-  AuthAdminUsersRoute: typeof AuthAdminUsersRoute
+  AuthAdminBooksBookIdRoute: typeof AuthAdminBooksBookIdRoute
+  AuthAdminUsersUserIdRoute: typeof AuthAdminUsersUserIdRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthBorrowingRoute: AuthBorrowingRoute,
   AuthIndexRoute: AuthIndexRoute,
   AuthAdminBorrowingsRoute: AuthAdminBorrowingsRoute,
-  AuthAdminUsersRoute: AuthAdminUsersRoute,
+  AuthAdminBooksBookIdRoute: AuthAdminBooksBookIdRoute,
+  AuthAdminUsersUserIdRoute: AuthAdminUsersUserIdRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

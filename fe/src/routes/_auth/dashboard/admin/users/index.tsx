@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback } from "#/components/ui/avatar.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
-import { Button } from "#/components/ui/button.tsx";
+import { Button, buttonVariants } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader } from "#/components/ui/card.tsx";
 import {
   Dialog,
@@ -360,14 +360,16 @@ function AdminUsersPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <Button variant="outline" size="sm" asChild>
-                              <Link
-                                to={adminUserDetailRoute.to}
-                                params={{ userId: user.id }}
-                              >
-                                History
-                              </Link>
-                            </Button>
+                            <Link
+                              to={adminUserDetailRoute.to}
+                              params={{ userId: user.id }}
+                              className={buttonVariants({
+                                variant: "outline",
+                                size: "sm",
+                              })}
+                            >
+                              History
+                            </Link>
 
                             <Button
                               variant="ghost"

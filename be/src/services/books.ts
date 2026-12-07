@@ -16,7 +16,6 @@ import { db } from "../db/db";
 import { books, borrowings, type BookEntity } from "../db/schema";
 import { ConflictError, NotFoundError } from "../exceptions/base";
 import {
-  createBookSchema,
   type CreateBookInput,
   type GetBooksQuery,
   type UpdateBookInput,
@@ -125,19 +124,18 @@ export async function getBookById(id: string): Promise<BookEntity> {
 }
 
 export async function createBook(input: CreateBookInput): Promise<BookEntity> {
-  const data = createBookSchema.json.parse(input);
   const [created] = await db
     .insert(books)
     .values({
-      title: data.title,
-      publisher: data.publisher,
-      year: data.year,
-      edition: data.edition,
-      description: data.description,
-      categoryName: data.categoryName,
-      coverUrl: data.coverUrl || null,
-      totalCopies: data.totalCopies,
-      availableCopies: data.totalCopies,
+      title: input.title,
+      publisher: input.publisher,
+      year: input.year,
+      edition: input.edition,
+      description: input.description,
+      categoryName: input.categoryName,
+      coverUrl: input.coverUrl,
+      totalCopies: input.totalCopies,
+      availableCopies: input.totalCopies,
     })
     .returning();
 

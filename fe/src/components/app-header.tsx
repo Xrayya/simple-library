@@ -348,6 +348,7 @@ export function AppHeader() {
               </SheetHeader>
               <div className="mt-6 flex flex-col gap-2">
                 <SheetClose
+                  nativeButton={false}
                   render={
                     <Link
                       to={dashboardRoute.to}
@@ -367,6 +368,7 @@ export function AppHeader() {
                   }
                 />
                 <SheetClose
+                  nativeButton={false}
                   render={
                     <Link
                       to={borrowingRoute.to}
@@ -385,6 +387,7 @@ export function AppHeader() {
                   }
                 />
                 <SheetClose
+                  nativeButton={false}
                   render={
                     <Link
                       to={analyticsRoute.to}
@@ -410,6 +413,7 @@ export function AppHeader() {
                       Staff Desk
                     </span>
                     <SheetClose
+                      nativeButton={false}
                       render={
                         <Link
                           to={adminBorrowingsRoute.to}
@@ -428,6 +432,7 @@ export function AppHeader() {
                       }
                     />
                     <SheetClose
+                      nativeButton={false}
                       render={
                         <Link
                           to={adminBooksRoute.to}
@@ -446,6 +451,7 @@ export function AppHeader() {
                       }
                     />
                     <SheetClose
+                      nativeButton={false}
                       render={
                         <Link
                           to={adminUsersRoute.to}
@@ -468,6 +474,7 @@ export function AppHeader() {
 
                 <Separator className="my-2" />
                 <SheetClose
+                  nativeButton={false}
                   render={
                     <Link
                       to={profileRoute.to}
@@ -486,6 +493,7 @@ export function AppHeader() {
                   }
                 />
                 <SheetClose
+                  nativeButton={false}
                   render={
                     <Link
                       to={homeRoute.to}

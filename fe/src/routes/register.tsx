@@ -116,10 +116,15 @@ function RouteComponent() {
       confirmPassword: "",
       isAdmin: false,
     },
-    validators: {
-      onChange: registerSchema,
-    },
     onSubmit: async ({ value }) => {
+      const parsed = registerSchema.safeParse(value);
+      if (!parsed.success) {
+        setErrorMessage(
+          parsed.error.issues[0]?.message ||
+            "Please fix the errors in the form",
+        );
+        return;
+      }
       await register.mutateAsync({
         username: value.username,
         email: value.email,
@@ -207,10 +212,14 @@ function RouteComponent() {
                         <form.Field
                           name="username"
                           validators={{
-                            onChange: ({ value }) =>
-                              !value || value.length < 3
-                                ? "Username must be at least 3 characters"
-                                : undefined,
+                            onChange: ({ value }) => {
+                              if (!value) return "Username is required";
+                              if (value.length < 3)
+                                return "Username must be at least 3 characters";
+                              if (value.length > 50)
+                                return "Username must not exceed 50 characters";
+                              return undefined;
+                            },
                           }}
                         >
                           {(field) => (
@@ -231,11 +240,19 @@ function RouteComponent() {
                                 placeholder="johndoe"
                                 required
                               />
-                              {field.state.meta.errors.length > 0 && (
-                                <FieldError>
-                                  {field.state.meta.errors.join(", ")}
-                                </FieldError>
-                              )}
+                              {field.state.meta.isTouched &&
+                                field.state.meta.errors.length > 0 && (
+                                  <FieldError>
+                                    {field.state.meta.errors
+                                      .map((err) =>
+                                        typeof err === "string"
+                                          ? err
+                                          : ((err as { message?: string })
+                                              ?.message ?? String(err)),
+                                      )
+                                      .join(", ")}
+                                  </FieldError>
+                                )}
                             </Field>
                           )}
                         </form.Field>
@@ -243,10 +260,14 @@ function RouteComponent() {
                         <form.Field
                           name="email"
                           validators={{
-                            onChange: ({ value }) =>
-                              !value || !value.includes("@")
-                                ? "Valid email address is required"
-                                : undefined,
+                            onChange: ({ value }) => {
+                              if (!value)
+                                return "Valid email address is required";
+                              if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+                                return "Valid email address is required";
+                              }
+                              return undefined;
+                            },
                           }}
                         >
                           {(field) => (
@@ -267,11 +288,19 @@ function RouteComponent() {
                                 placeholder="m@example.com"
                                 required
                               />
-                              {field.state.meta.errors.length > 0 && (
-                                <FieldError>
-                                  {field.state.meta.errors.join(", ")}
-                                </FieldError>
-                              )}
+                              {field.state.meta.isTouched &&
+                                field.state.meta.errors.length > 0 && (
+                                  <FieldError>
+                                    {field.state.meta.errors
+                                      .map((err) =>
+                                        typeof err === "string"
+                                          ? err
+                                          : ((err as { message?: string })
+                                              ?.message ?? String(err)),
+                                      )
+                                      .join(", ")}
+                                  </FieldError>
+                                )}
                             </Field>
                           )}
                         </form.Field>
@@ -279,10 +308,12 @@ function RouteComponent() {
                         <form.Field
                           name="password"
                           validators={{
-                            onChange: ({ value }) =>
-                              !value || value.length < 6
-                                ? "Password must be at least 6 characters"
-                                : undefined,
+                            onChange: ({ value }) => {
+                              if (!value) return "Password is required";
+                              if (value.length < 6)
+                                return "Password must be at least 6 characters";
+                              return undefined;
+                            },
                           }}
                         >
                           {(field) => (
@@ -303,11 +334,19 @@ function RouteComponent() {
                                 placeholder="••••••••"
                                 required
                               />
-                              {field.state.meta.errors.length > 0 && (
-                                <FieldError>
-                                  {field.state.meta.errors.join(", ")}
-                                </FieldError>
-                              )}
+                              {field.state.meta.isTouched &&
+                                field.state.meta.errors.length > 0 && (
+                                  <FieldError>
+                                    {field.state.meta.errors
+                                      .map((err) =>
+                                        typeof err === "string"
+                                          ? err
+                                          : ((err as { message?: string })
+                                              ?.message ?? String(err)),
+                                      )
+                                      .join(", ")}
+                                  </FieldError>
+                                )}
                             </Field>
                           )}
                         </form.Field>
@@ -346,11 +385,19 @@ function RouteComponent() {
                                 placeholder="••••••••"
                                 required
                               />
-                              {field.state.meta.errors.length > 0 && (
-                                <FieldError>
-                                  {field.state.meta.errors.join(", ")}
-                                </FieldError>
-                              )}
+                              {field.state.meta.isTouched &&
+                                field.state.meta.errors.length > 0 && (
+                                  <FieldError>
+                                    {field.state.meta.errors
+                                      .map((err) =>
+                                        typeof err === "string"
+                                          ? err
+                                          : ((err as { message?: string })
+                                              ?.message ?? String(err)),
+                                      )
+                                      .join(", ")}
+                                  </FieldError>
+                                )}
                             </Field>
                           )}
                         </form.Field>

@@ -172,7 +172,7 @@ function RouteComponent() {
                         <form.Field
                           name="usernameOrEmail"
                           validators={{
-                            onChange: ({ value }) =>
+                            onBlur: ({ value }) =>
                               !value
                                 ? "Username or email is required"
                                 : undefined,
@@ -196,11 +196,12 @@ function RouteComponent() {
                                 placeholder="name or name@example.com"
                                 required
                               />
-                              {field.state.meta.errors.length > 0 && (
-                                <FieldError>
-                                  {field.state.meta.errors.join(", ")}
-                                </FieldError>
-                              )}
+                              {field.state.meta.isTouched &&
+                                field.state.meta.errors.length > 0 && (
+                                  <FieldError>
+                                    {field.state.meta.errors.join(", ")}
+                                  </FieldError>
+                                )}
                             </Field>
                           )}
                         </form.Field>
@@ -208,7 +209,7 @@ function RouteComponent() {
                         <form.Field
                           name="password"
                           validators={{
-                            onChange: ({ value }) =>
+                            onBlur: ({ value }) =>
                               !value ? "Password is required" : undefined,
                           }}
                         >
@@ -230,11 +231,12 @@ function RouteComponent() {
                                 placeholder="••••••••"
                                 required
                               />
-                              {field.state.meta.errors.length > 0 && (
-                                <FieldError>
-                                  {field.state.meta.errors.join(", ")}
-                                </FieldError>
-                              )}
+                              {field.state.meta.isTouched &&
+                                field.state.meta.errors.length > 0 && (
+                                  <FieldError>
+                                    {field.state.meta.errors.join(", ")}
+                                  </FieldError>
+                                )}
                             </Field>
                           )}
                         </form.Field>

@@ -1,25 +1,25 @@
-import { initAuthConfig } from '@hono/auth-js';
-import { Hono } from 'hono'
-import { cors } from 'hono/cors';
-import { logger } from 'hono/logger';
-import { env } from './env';
-import { DrizzleAdapter } from '@auth/drizzle-adapter';
-import { db } from './db/db';
-import { accounts, authenticators, users } from './db/schema';
-import Google from '@auth/core/providers/google';
-import Credentials from '@auth/core/providers/credentials';
-import { eq, or } from 'drizzle-orm';
-import { verifyPassword } from './lib/password';
-import { authRoute } from './routes/auth';
-import { bookRoutes } from './routes/books';
-import { borrowingRoutes } from './routes/borrowings';
-import { statsRoutes } from './routes/stats';
-import { userRoutes } from './routes/users';
-import { InvalidRequestError } from './exceptions/validation';
-import { HTTPException } from 'hono/http-exception';
-import { BaseError } from './exceptions/base';
+import { initAuthConfig } from "@hono/auth-js";
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { logger } from "hono/logger";
+import { env } from "./env";
+import { DrizzleAdapter } from "@auth/drizzle-adapter";
+import { db } from "./db/db";
+import { accounts, authenticators, users } from "./db/schema";
+import Google from "@auth/core/providers/google";
+import Credentials from "@auth/core/providers/credentials";
+import { eq, or } from "drizzle-orm";
+import { verifyPassword } from "./lib/password";
+import { authRoute } from "./routes/auth";
+import { bookRoutes } from "./routes/books";
+import { borrowingRoutes } from "./routes/borrowings";
+import { statsRoutes } from "./routes/stats";
+import { userRoutes } from "./routes/users";
+import { InvalidRequestError } from "./exceptions/validation";
+import { HTTPException } from "hono/http-exception";
+import { BaseError } from "./exceptions/base";
 
-const app = new Hono()
+const app = new Hono().basePath("/api");
 
 app.use(
   "*",
@@ -103,10 +103,7 @@ app.use(
 
           if (!user || !user.password) return null;
 
-          const isMatch = await verifyPassword(
-            cred.password,
-            user.password,
-          );
+          const isMatch = await verifyPassword(cred.password, user.password);
           if (!isMatch) return null;
 
           return {
@@ -171,20 +168,16 @@ app.use(
   })),
 );
 
-const api = new Hono()
+app.get("/", (c) => {
+  return c.text("Hello Hono!");
+});
+
+app
   .route("/auth", authRoute)
   .route("/books", bookRoutes)
   .route("/borrowings", borrowingRoutes)
   .route("/users", userRoutes)
   .route("/stats", statsRoutes);
 
-const routes = app
-  .route("/api", api)
-  .route("/", api)
-  .get("/", (c) => {
-    return c.text("Hello Hono!");
-  });
-
-export type AppType = typeof api;
+export type AppType = typeof app;
 export default app;
-

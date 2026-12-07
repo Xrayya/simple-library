@@ -82,7 +82,8 @@ simple-library/
 │           ├── _auth.tsx      # Authenticated layout with Sidebar & Inset
 │           └── _auth/
 │               └── dashboard/ # Authenticated management portal (/dashboard)
-│                   ├── index.tsx              # Patron catalog table & search (/dashboard)
+│                   ├── index.tsx              # Patron catalog table, search, & snapshot stats (/dashboard)
+│                   ├── analytics.tsx          # Dedicated patron reading insights & admin circulation analytics (/dashboard/analytics)
 │                   ├── profile.tsx            # Patron and staff profile & settings (/dashboard/profile)
 │                   ├── borrowing.tsx          # Member's active and historical borrowed books view (/dashboard/borrowing)
 │                   ├── admin.tsx              # Admin layout guard (redirects standard users)
@@ -99,7 +100,7 @@ simple-library/
     ├── tsconfig.json
     ├── drizzle.config.ts      # Drizzle kit configuration for PostgreSQL
     ├── tests/                 # Integration and service test suites (bun:test)
-    │   ├── routes/            # Route integration tests (books, borrowings, users, auth)
+    │   ├── routes/            # Route integration tests (books, borrowings, users, stats, auth)
     │   └── services/          # Service unit tests (books, borrowings)
     └── src/
         ├── index.ts           # Hono app entrypoint, middleware, route mounting, AppType export
@@ -108,8 +109,8 @@ simple-library/
         │   ├── schema.ts      # Drizzle schema (users, accounts, books, borrowings, etc.)
         │   ├── db.ts          # Postgres connection & Drizzle instance
         │   └── seed.ts        # Database seeder script
-        ├── routes/            # Route modules (books.ts, borrowings.ts, users.ts, auth.ts)
-        ├── services/          # Business logic (books.ts, borrowings.ts, users.ts)
+        ├── routes/            # Route modules (books.ts, borrowings.ts, users.ts, stats.ts, auth.ts)
+        ├── services/          # Business logic (books.ts, borrowings.ts, users.ts, stats.ts)
         ├── validation-schema/ # Zod request schemas (book.ts, borrowing.ts, user.ts, base.ts)
         ├── middlewares/       # Request validation & auth middlewares (authGuard, adminGuard)
         └── exceptions/        # Custom error classes (BaseError, NotFoundError, ConflictError, ForbiddenError)

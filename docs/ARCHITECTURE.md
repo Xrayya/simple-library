@@ -19,6 +19,7 @@ flowchart TD
         subgraph DashboardLayout ["Authenticated Layout (/_auth)"]
             Header["AppHeader & User Menu"]
             Dashboard["Patron Catalog (/dashboard)"]
+            Analytics["Analytics & Reading Insights (/dashboard/analytics)"]
             Profile["Profile & Settings (/dashboard/profile)"]
             Borrowing["My Loans (/dashboard/borrowing)"]
             AdminLayout["Admin Guard (/_auth/dashboard/admin)"]
@@ -39,12 +40,14 @@ flowchart TD
             BooksRoute["/books/*"]
             BorrowingsRoute["/borrowings/*"]
             UsersRoute["/users/*"]
+            StatsRoute["/stats/*"]
         end
 
         subgraph Services ["Domain Services & Transactions"]
             BooksService["Books Service"]
             BorrowingsService["Borrowings Service"]
             UsersService["Users Service"]
+            StatsService["Stats & Intelligence Service"]
         end
 
         ErrorHandler["Uniform Error Handler (app.onError)"]

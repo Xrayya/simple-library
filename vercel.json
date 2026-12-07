@@ -1,15 +1,28 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "bunVersion": "1.x",
-  "experimentalServices": {
-    "frontend": {
-      "root": "fe",
-      "routePrefix": "/",
-      "framework": "vite"
-    },
-    "backend": {
+  "services": {
+    "be": {
       "root": "be",
-      "routePrefix": "/api/",
       "framework": "hono"
+    },
+    "fe": {
+      "root": "fe",
+      "framework": "vite"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "be"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "fe"
+      }
+    }
+  ]
 }

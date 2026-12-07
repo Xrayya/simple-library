@@ -2,12 +2,12 @@
   "bunVersion": "1.x",
   "experimentalServices": {
     "frontend": {
-      "root": "frontend",
+      "root": "fe",
       "routePrefix": "/",
       "framework": "vite"
     },
     "backend": {
-      "root": "backend",
+      "root": "be",
       "routePrefix": "/api/",
       "framework": "hono"
     }

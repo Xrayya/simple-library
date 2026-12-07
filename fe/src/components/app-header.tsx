@@ -31,9 +31,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { UserRole } from "#/data.ts";
+import { cn } from "#/lib/utils.ts";
 import { signOut, useSession } from "@hono/auth-js/react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import {
+  ArrowLeft,
   BookOpen,
   ChevronDown,
   Compass,
@@ -52,6 +54,8 @@ export function AppHeader() {
   const user = session?.user;
   const isAdmin =
     (user as { role?: number } | undefined)?.role === UserRole.Admin;
+  const location = useLocation();
+  const isAdminDeskActive = location.pathname.includes("/dashboard/admin");
 
   const displayName = user?.name || user?.email?.split("@")[0] || "Patron";
   const displayEmail = user?.email || "";
@@ -83,7 +87,7 @@ export function AppHeader() {
                 Simple Library
               </span>
               <span className="text-[10px] text-muted-foreground leading-tight">
-                Patron Portal
+                {isAdmin ? "Librarian Portal" : "Patron Portal"}
               </span>
             </div>
           </Link>
@@ -139,158 +143,183 @@ export function AppHeader() {
             {isAdmin && (
               <>
                 <Separator orientation="vertical" className="mx-2 h-4" />
-                <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                  Staff Desk
-                </span>
-                <Link
-                  to={adminBorrowingsRoute.to}
-                  activeProps={{
-                    className:
-                      "bg-muted text-foreground font-semibold shadow-2xs",
-                  }}
-                  inactiveProps={{
-                    className:
-                      "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                  }}
-                  className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-                >
-                  <ShieldCheck className="size-4 text-primary" />
-                  Circulation
-                </Link>
-                <Link
-                  to={adminBooksRoute.to}
-                  activeProps={{
-                    className:
-                      "bg-muted text-foreground font-semibold shadow-2xs",
-                  }}
-                  inactiveProps={{
-                    className:
-                      "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                  }}
-                  className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-                >
-                  <Layers className="size-4" />
-                  Inventory
-                </Link>
-                <Link
-                  to={adminUsersRoute.to}
-                  activeProps={{
-                    className:
-                      "bg-muted text-foreground font-semibold shadow-2xs",
-                  }}
-                  inactiveProps={{
-                    className:
-                      "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                  }}
-                  className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
-                >
-                  <Users className="size-4" />
-                  Patrons
-                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <button
+                        type="button"
+                        className={cn(
+                          "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer outline-none",
+                          isAdminDeskActive
+                            ? "bg-muted text-foreground font-semibold shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                        )}
+                      >
+                        <ShieldCheck className="size-4 text-primary" />
+                        Admin Desk
+                        <ChevronDown className="size-3.5 opacity-70" />
+                      </button>
+                    }
+                  />
+                  <DropdownMenuContent align="start" className="w-52">
+                    <DropdownMenuItem
+                      render={
+                        <Link
+                          to={adminBorrowingsRoute.to}
+                          className="flex w-full items-center gap-2"
+                        >
+                          <ShieldCheck className="size-4 text-primary" />
+                          <span>Circulation Desk</span>
+                        </Link>
+                      }
+                    />
+                    <DropdownMenuItem
+                      render={
+                        <Link
+                          to={adminBooksRoute.to}
+                          className="flex w-full items-center gap-2"
+                        >
+                          <Layers className="size-4" />
+                          <span>Book Inventory</span>
+                        </Link>
+                      }
+                    />
+                    <DropdownMenuItem
+                      render={
+                        <Link
+                          to={adminUsersRoute.to}
+                          className="flex w-full items-center gap-2"
+                        >
+                          <Users className="size-4" />
+                          <span>Patron Directory</span>
+                        </Link>
+                      }
+                    />
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </>
             )}
           </nav>
         </div>
 
-        {/* Right: Role Indicator, Profile Dropdown & Mobile Menu */}
-        <div className="flex items-center gap-3">
-          {isAdmin ? (
-            <Badge
-              variant="default"
-              className="hidden gap-1 text-[11px] font-medium sm:inline-flex"
+        {/* Right: Actions, Theme, Role Indicator & Profile Dropdown */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* About Button */}
+          <Link to={homeRoute.to}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground h-8 px-2.5"
             >
-              <ShieldCheck className="size-3" />
-              Librarian
-            </Badge>
-          ) : (
-            <Badge
-              variant="secondary"
-              className="hidden text-[11px] font-medium sm:inline-flex"
-            >
-              Patron
-            </Badge>
-          )}
+              <ArrowLeft className="size-3.5" />
+              About
+            </Button>
+          </Link>
 
           {/* Theme Toggle */}
           <ThemeToggle />
 
-          {/* User Profile Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <button
-                  type="button"
-                  className="flex items-center gap-2 rounded-full p-0.5 outline-none ring-offset-background transition-colors hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring"
+          <Separator orientation="vertical" className="hidden h-5 sm:block" />
+
+          {/* User Role Badge directly adjacent to User Profile Dropdown */}
+          <div className="flex items-center gap-2">
+            {isAdmin ? (
+              <Badge
+                variant="default"
+                className="hidden gap-1 text-[11px] font-medium sm:inline-flex"
+              >
+                <ShieldCheck className="size-3" />
+                Librarian
+              </Badge>
+            ) : (
+              <Badge
+                variant="secondary"
+                className="hidden text-[11px] font-medium sm:inline-flex"
+              >
+                Patron
+              </Badge>
+            )}
+
+            {/* User Profile Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 rounded-full p-0.5 outline-none ring-offset-background transition-colors hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Avatar className="size-8">
+                      {displayImage ? (
+                        <AvatarImage src={displayImage} alt={displayName} />
+                      ) : null}
+                      <AvatarFallback className="text-xs font-medium">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <ChevronDown className="hidden size-3.5 text-muted-foreground sm:block" />
+                  </button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {displayName}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {displayEmail}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  render={
+                    <Link
+                      to={profileRoute.to}
+                      className="flex w-full items-center"
+                    >
+                      <User className="mr-2 size-4" />
+                      <span>Profile & Account</span>
+                    </Link>
+                  }
+                />
+                <DropdownMenuItem
+                  render={
+                    <Link
+                      to={analyticsRoute.to}
+                      className="flex w-full items-center"
+                    >
+                      <TrendingUp className="mr-2 size-4" />
+                      <span>
+                        {isAdmin ? "Library Analytics" : "Reading Insights"}
+                      </span>
+                    </Link>
+                  }
+                />
+                <DropdownMenuItem
+                  render={
+                    <Link
+                      to={homeRoute.to}
+                      className="flex w-full items-center"
+                    >
+                      <Library className="mr-2 size-4" />
+                      <span>About Simple Library</span>
+                    </Link>
+                  }
+                />
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+                  onClick={() => signOut({ callbackUrl: loginRoute.to })}
                 >
-                  <Avatar className="size-8">
-                    {displayImage ? (
-                      <AvatarImage src={displayImage} alt={displayName} />
-                    ) : null}
-                    <AvatarFallback className="text-xs font-medium">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <ChevronDown className="hidden size-3.5 text-muted-foreground sm:block" />
-                </button>
-              }
-            />
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">
-                      {displayName}
-                    </p>
-                    <p className="text-xs leading-none text-muted-foreground">
-                      {displayEmail}
-                    </p>
-                  </div>
-                </DropdownMenuLabel>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                render={
-                  <Link
-                    to={profileRoute.to}
-                    className="flex w-full items-center"
-                  >
-                    <User className="mr-2 size-4" />
-                    <span>Profile & Account</span>
-                  </Link>
-                }
-              />
-              <DropdownMenuItem
-                render={
-                  <Link
-                    to={analyticsRoute.to}
-                    className="flex w-full items-center"
-                  >
-                    <TrendingUp className="mr-2 size-4" />
-                    <span>
-                      {isAdmin ? "Library Analytics" : "Reading Insights"}
-                    </span>
-                  </Link>
-                }
-              />
-              <DropdownMenuItem
-                className="cursor-pointer"
-                onClick={() => {
-                  window.location.href = homeRoute.to;
-                }}
-              >
-                <Library className="mr-2 size-4" />
-                <span>Public Landing Page</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
-                onClick={() => signOut({ callbackUrl: loginRoute.to })}
-              >
-                <LogOut className="mr-2 size-4" />
-                <span>Sign Out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <LogOut className="mr-2 size-4" />
+                  <span>Sign Out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
           {/* Mobile Drawer Trigger (Sheet) */}
           <Sheet>
@@ -453,6 +482,17 @@ export function AppHeader() {
                     >
                       <User className="size-4" />
                       Profile & Account
+                    </Link>
+                  }
+                />
+                <SheetClose
+                  render={
+                    <Link
+                      to={homeRoute.to}
+                      className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                    >
+                      <ArrowLeft className="size-4" />
+                      About Simple Library
                     </Link>
                   }
                 />

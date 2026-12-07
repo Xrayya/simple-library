@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
+import { ThemeToggle } from "#/components/theme-toggle.tsx";
 import {
   ArrowRight,
   BookOpen,
@@ -74,6 +75,7 @@ function LandingPageComponent() {
           </nav>
 
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             {isLoading ? (
               <Skeleton className="h-9 w-28 rounded-md" />
             ) : isAuthenticated ? (

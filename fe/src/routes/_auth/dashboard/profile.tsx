@@ -30,13 +30,17 @@ import {
   CheckCircle,
   Clock,
   IdCard,
+  Laptop,
   Loader2,
   Mail,
+  Moon,
   Save,
   ShieldCheck,
+  Sun,
   User,
 } from "lucide-react";
 import { useState } from "react";
+import { useTheme } from "#/components/theme-provider.tsx";
 
 export const Route = createFileRoute("/_auth/dashboard/profile")({
   component: ProfilePage,
@@ -79,6 +83,7 @@ interface ProfileContentProps {
 }
 
 function ProfileContent({ profile, queryClient }: ProfileContentProps) {
+  const { theme, setTheme } = useTheme();
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string>(
     profile.image || "",
   );
@@ -172,94 +177,143 @@ function ProfileContent({ profile, queryClient }: ProfileContentProps) {
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
-        {/* Left Card: Patron Identity & Standing */}
-        <Card className="md:col-span-1">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-3">
-              <Avatar className="size-24 border-2 border-border shadow-md">
-                {avatarPreviewUrl ? (
-                  <AvatarImage
-                    src={avatarPreviewUrl}
-                    alt={profile.name}
-                    onError={() => {
-                      // Silently fall back to initials if invalid image URL
-                    }}
-                  />
-                ) : null}
-                <AvatarFallback className="text-2xl font-semibold">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-            </div>
-            <CardTitle className="text-lg">{profile.name}</CardTitle>
-            <CardDescription className="flex items-center justify-center gap-1.5 break-all">
-              <Mail className="size-3.5 shrink-0" />
-              <span>{profile.email}</span>
-            </CardDescription>
-            <div className="mt-2 flex justify-center">
-              {isAdmin ? (
-                <Badge variant="default" className="gap-1">
-                  <ShieldCheck className="size-3" />
-                  Librarian / Staff
-                </Badge>
-              ) : (
-                <Badge variant="secondary" className="gap-1">
-                  <User className="size-3" />
-                  Library Patron
-                </Badge>
-              )}
-            </div>
-          </CardHeader>
-
-          <CardContent className="space-y-4 pt-2">
-            <Separator />
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <IdCard className="size-4" />
-                  Patron ID
-                </span>
-                <span className="font-mono text-xs text-foreground">
-                  {profile.id.slice(0, 8)}…
-                </span>
+        {/* Left Column: Patron Identity & Appearance */}
+        <div className="space-y-6 md:col-span-1">
+          <Card>
+            <CardHeader className="text-center">
+              <div className="mx-auto mb-3">
+                <Avatar className="size-24 border-2 border-border shadow-md">
+                  {avatarPreviewUrl ? (
+                    <AvatarImage
+                      src={avatarPreviewUrl}
+                      alt={profile.name}
+                      onError={() => {
+                        // Silently fall back to initials if invalid image URL
+                      }}
+                    />
+                  ) : null}
+                  <AvatarFallback className="text-2xl font-semibold">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
               </div>
+              <CardTitle className="text-lg">{profile.name}</CardTitle>
+              <CardDescription className="flex items-center justify-center gap-1.5 break-all">
+                <Mail className="size-3.5 shrink-0" />
+                <span>{profile.email}</span>
+              </CardDescription>
+              <div className="mt-2 flex justify-center">
+                {isAdmin ? (
+                  <Badge variant="default" className="gap-1">
+                    <ShieldCheck className="size-3" />
+                    Librarian / Staff
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary" className="gap-1">
+                    <User className="size-3" />
+                    Library Patron
+                  </Badge>
+                )}
+              </div>
+            </CardHeader>
 
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <BookOpen className="size-4" />
-                  Active Loans
-                </span>
-                <Badge
-                  variant={
-                    profile.activeLoansCount > 0 ? "outline" : "secondary"
-                  }
+            <CardContent className="space-y-4 pt-2">
+              <Separator />
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <IdCard className="size-4" />
+                    Patron ID
+                  </span>
+                  <span className="font-mono text-xs text-foreground">
+                    {profile.id.slice(0, 8)}…
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <BookOpen className="size-4" />
+                    Active Loans
+                  </span>
+                  <Badge
+                    variant={
+                      profile.activeLoansCount > 0 ? "outline" : "secondary"
+                    }
+                  >
+                    {profile.activeLoansCount} / {maxAllowedLoans}
+                  </Badge>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <Clock className="size-4" />
+                    Available Quota
+                  </span>
+                  <span className="text-xs font-medium text-foreground">
+                    {remainingAllowance} books remaining
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <CheckCircle className="size-4 text-emerald-500" />
+                    Account Standing
+                  </span>
+                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    Good Standing
+                  </span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Theme & Appearance Card */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Sun className="size-4 text-primary" />
+                Appearance
+              </CardTitle>
+              <CardDescription>
+                Customize application interface theme.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-2">
+                <Button
+                  type="button"
+                  variant={theme === "light" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTheme("light")}
+                  className="flex h-auto flex-col gap-1.5 py-2.5"
                 >
-                  {profile.activeLoansCount} / {maxAllowedLoans}
-                </Badge>
+                  <Sun className="size-4" />
+                  <span className="text-xs">Light</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant={theme === "dark" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTheme("dark")}
+                  className="flex h-auto flex-col gap-1.5 py-2.5"
+                >
+                  <Moon className="size-4" />
+                  <span className="text-xs">Dark</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant={theme === "system" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setTheme("system")}
+                  className="flex h-auto flex-col gap-1.5 py-2.5"
+                >
+                  <Laptop className="size-4" />
+                  <span className="text-xs">System</span>
+                </Button>
               </div>
-
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <Clock className="size-4" />
-                  Available Quota
-                </span>
-                <span className="text-xs font-medium text-foreground">
-                  {remainingAllowance} books remaining
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  <CheckCircle className="size-4 text-emerald-500" />
-                  Account Standing
-                </span>
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  Good Standing
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Right Card: Edit Profile Information */}
         <Card className="md:col-span-2">

@@ -10,6 +10,7 @@ import { Route as analyticsRoute } from "#/routes/_auth/dashboard/analytics.tsx"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "#/components/theme-toggle.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -209,6 +210,9 @@ export function AppHeader() {
               Patron
             </Badge>
           )}
+
+          {/* Theme Toggle */}
+          <ThemeToggle />
 
           {/* User Profile Dropdown */}
           <DropdownMenu>
@@ -452,6 +456,10 @@ export function AppHeader() {
                     </Link>
                   }
                 />
+                <div className="flex items-center justify-between px-3 py-1.5 text-sm font-medium text-muted-foreground">
+                  <span>Theme</span>
+                  <ThemeToggle />
+                </div>
                 <SheetClose
                   render={
                     <Button

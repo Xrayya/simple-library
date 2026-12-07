@@ -16,7 +16,7 @@
 - **Zero Code-Gen Type Safety**: Frontend API calls share backend route definitions through Hono's RPC client (`hc<AppType>`), eliminating the need for Swagger, OpenAPI code generators, or manual synchronization.
 - **Atomic Inventory Integrity**: Eliminates race conditions, overselling, and phantom stock using parameterized atomic SQL math (`LEAST` and `GREATEST`) within database transactions.
 - **Resilient UI State**: Uses React 19's `useDeferredValue` and React Query's `placeholderData: keepPreviousData` to ensure search inputs and interactive tables never flash or unmount during background queries.
-- **Comprehensive Test Suite**: 91 native integration and service tests executed with Bun's built-in test runner, verifying domain invariants, concurrency guards, and edge cases.
+- **Comprehensive Test Suite**: 102 native integration and service tests executed with Bun's built-in test runner, verifying domain invariants, concurrency guards, and edge cases.
 - **Strict Role-Based Access Control**: Dual-tier permissions separating standard patrons from administrative staff via Auth.js session verification and backend route guards (`authGuard()`, `adminGuard()`).
 
 ---
@@ -30,7 +30,7 @@
 | **Backend** | Bun runtime, Hono v4 web framework, Auth.js (OAuth & credentials) |
 | **Data & ORM** | PostgreSQL, Drizzle ORM, Drizzle Kit |
 | **Validation** | Zod 4 request and query schema validation |
-| **Testing** | Bun native test runner (`bun:test`) — 91 passing test cases |
+| **Testing** | Bun native test runner (`bun:test`) — 102 passing test cases |
 
 ---
 
@@ -59,15 +59,87 @@ Deep-dive documentation for architects, evaluators, and contributors:
 - 🏛️ [**System Architecture**](docs/ARCHITECTURE.md) — Monorepo layout, module boundaries, RPC type safety, and authentication pipeline.
 - 🔄 [**Data Flows & Invariants**](docs/DATA_FLOWS.md) — Borrowing lifecycle state machine, atomic SQL concurrency equations, and sequence diagrams.
 - 📡 [**API Reference**](docs/API_REFERENCE.md) — Complete REST/RPC endpoint specifications, parameters, and error envelopes.
-- 🛠️ [**Development & Conventions**](docs/DEVELOPMENT_GUIDE.md) — Local setup, database seeding, running the 91-test QA suite, and engineering conventions.
+- 🛠️ [**Development & Conventions**](docs/DEVELOPMENT_GUIDE.md) — Local setup, database seeding, running the 102-test QA suite, and engineering conventions.
 
 ---
 
-## 🏁 Quick Start
+## 🐳 Docker Deployment (Docker Compose)
+
+The repository provides production-ready multi-stage Docker builds designed so the final containers package **only core runtime utilities**:
+
+- **Frontend (`fe/Dockerfile`)**: Multi-stage build compiling assets with Bun and serving them from a lean `nginx:alpine` image (~25MB) configured for SPA client routing and gzip compression.
+- **Backend (`be/Dockerfile`)**: Multi-stage build packaging production dependencies and application sources on `oven/bun:1-alpine` running as non-root user `bun`.
+- **Database (`db`)**: Official `postgres:13` image with automatic healthcheck verification and persistent data volume.
+
+### 1. Environment Variables Configuration
+
+Copy the root `.env.example` to `.env`:
+
+```bash
+cp .env.example .env
+```
+
+#### Variables Requiring Manual Setup
+
+Several backend environment variables are required by runtime validation schema (`be/src/env.ts`) and cannot be easily auto-generated:
+
+| Variable | Requirement / Format | Description & How to Obtain |
+| :--- | :--- | :--- |
+| `AUTH_SECRET` | String (min 32 chars) | Cryptographic secret for signing session cookies. Generate via: `openssl rand -base64 32` |
+| `AUTH_GOOGLE_ID` | Must end with `.apps.googleusercontent.com` | Google Cloud OAuth 2.0 Client ID.<br>• **Production**: Create an OAuth 2.0 Client ID in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) with redirect URI `http://localhost:3000/api/auth/callback/google`.<br>• **Local/Offline Sandbox**: If not using Google sign-in, you can provide a placeholder like `demo-test.apps.googleusercontent.com` to satisfy schema validation while using credentials login. |
+| `AUTH_GOOGLE_SECRET` | String | Google OAuth 2.0 Client Secret from Google Cloud Console (or any dummy string if testing offline). |
+
+### 2. Bootstrapping the Containers
+
+Build and start the entire stack in the background:
+
+```bash
+docker compose up --build -d
+```
+
+Check container status and health:
+
+```bash
+docker compose ps
+```
+
+### 3. Initialize & Seed the Database
+
+Once the database container is healthy, run the Drizzle schema push and seeder script inside the backend container:
+
+```bash
+# Push table schemas to PostgreSQL
+docker compose exec be bunx drizzle-kit push
+
+# Populate initial catalog books
+docker compose exec be bun run src/db/seed.ts
+```
+
+### 4. Access the Application & Testing
+
+- **Frontend Application**: [`http://localhost:3001`](http://localhost:3001)
+  - Explore the public catalog immediately.
+  - Navigate to [`http://localhost:3001/register`](http://localhost:3001/register) to create a new patron account and test borrowing books.
+- **Backend API & Health**: [`http://localhost:3000`](http://localhost:3000) (e.g. `curl http://localhost:3000/api/books`)
+- **PostgreSQL Database**: `localhost:5432` (`user: postgres`, `password: postgres`, `db: simple_library`)
+
+### 5. Stopping the Stack
+
+```bash
+# Stop containers while preserving data
+docker compose down
+
+# Or stop containers and remove all persistent volumes
+docker compose down -v
+```
+
+---
+
+## 🏁 Local Development (Without Docker)
 
 ### 1. Prerequisites
 - [Bun](https://bun.sh) (v1.2+)
-- PostgreSQL 15+
+- PostgreSQL 13+
 
 ### 2. Environment Configuration
 ```bash
@@ -103,7 +175,7 @@ Visit [`http://localhost:3001`](http://localhost:3001) to explore the public lan
 Verify both halves of the monorepo:
 
 ```bash
-# Backend test suite (91 tests) & typecheck
+# Backend test suite (102 tests) & typecheck
 cd be && bun test && bunx tsc --noEmit
 
 # Frontend linting, formatting & production build
@@ -115,3 +187,4 @@ cd fe && bun run format && bun run lint && bun run build
 ## 📄 License
 
 This project is open-source software licensed under the [MIT License](LICENSE).
+

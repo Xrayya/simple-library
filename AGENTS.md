@@ -195,7 +195,7 @@ simple-library/
   - Protect authenticated member endpoints with `authGuard()`. It extracts the authenticated session from the Auth.js cookie token, verifies user status with the database, and attaches `c.set("currentUser", user)`. Unauthenticated calls throw `401 Unauthorized`.
   - Protect administrative endpoints with `adminGuard()`. Verifies `c.get("currentUser").role === 1`, throwing `403 Forbidden` if the user is a standard patron.
 - **Custom Error Hierarchy**:
-  - Centralize API errors using `be/src/exceptions/base.ts`: `BaseError`, `InvalidRequestError` (400), `ForbiddenError` (403), `NotFoundError` (404), `ConflictError` (409). Hono's `app.onError` formats these into uniform `{ success: false, error: { message, status } }` responses.
+  - Centralize API errors using `be/src/exceptions/base.ts`: `BaseError`, `InvalidRequestError` (400), `ForbiddenError` (403), `NotFoundError` (404), `ConflictError` (409). Hono's `app.onError` formats these into uniform `{ error: { name, message } }` (or `{ error: { name, message, traces } }`) responses.
 - **Validation Middleware Selection**:
   - Use `validateQueryRequest(schema)` for bodyless `GET` endpoints so callers only need to provide query params.
   - Use `validateJsonRequest(schema)` for endpoints accepting JSON bodies (`POST`, `PUT`, `PATCH`).

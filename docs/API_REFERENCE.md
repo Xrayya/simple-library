@@ -6,25 +6,39 @@ This document provides the complete REST & RPC interface specifications for **Si
 
 ## 1. General Principles
 
-### Response Envelope
-All API endpoints return JSON payloads conforming to standard envelopes:
+### Response Format
+All API endpoints return standard JSON payloads directly without arbitrary wrapper envelopes:
+- **Single Resources**: Returns the resource entity directly (e.g. `{ id: "...", title: "..." }`).
+- **Paginated Collections**: Returns the collection with total count directly (e.g. `{ books: [...], totalBookCount: 42 }` or `{ borrowings: [...], totalBorrowingCount: 15 }`).
 
-**Success Response:**
+### Error Schema
+All application and domain errors handled by `app.onError` return structured JSON payloads:
+
+**Domain & HTTP Exceptions (`BaseError`, `HTTPException`):**
 ```json
 {
-  "success": true,
-  "data": { ... }
+  "error": {
+    "name": "ConflictError",
+    "message": "You have reached the maximum limit of 5 active borrowed books."
+  }
 }
 ```
 
-**Error Response:**
+**Validation Exceptions (`InvalidRequestError`):**
 ```json
 {
-  "success": false,
   "error": {
-    "message": "Detailed error explanation",
-    "status": 400
+    "name": "InvalidRequestError",
+    "message": "Validation failed",
+    "traces": [ ... ]
   }
+}
+```
+
+**Unhandled Server Exceptions (500):**
+```json
+{
+  "message": "Internal Server Error"
 }
 ```
 
@@ -58,7 +72,7 @@ Retrieves detailed information for a specific book.
 
 - **Access**: Public
 - **Path Parameters**: `bookId` (UUID string)
-- **Response `data`**:
+- **Response Payload**:
   ```json
   {
     "id": "c138b32e-503a-4467-96a9-85882358823b",
@@ -116,7 +130,7 @@ Deletes a book from the catalog.
 Retrieves all active loans, pending requests, and borrowing history for the currently logged-in patron.
 
 - **Access**: Authenticated patron (`authGuard()`)
-- **Response `data`**: Array of `BorrowedBook` items with book details, `status`, `borrowedDate`, `dueDate`, `returnedDate`, and `renewalCount`.
+- **Response Payload**: Array of `BorrowedBook` items with book details, `status`, `borrowedDate`, `dueDate`, `returnedDate`, and `renewalCount`.
 
 ---
 

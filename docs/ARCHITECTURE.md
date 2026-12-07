@@ -190,7 +190,7 @@ sequenceDiagram
                 AdminGuard->>Controller: Forward request
                 Controller->>DB: Execute query
                 DB-->>Controller: Return data
-                Controller-->>Frontend: 200 OK { success: true, data: [...] }
+                Controller-->>Frontend: 200 OK (Data payload)
             end
         end
     end
@@ -210,14 +210,13 @@ All domain exceptions inherit from a centralized `BaseError` in `be/src/exceptio
 | `NotFoundError` | 404 | Requested entity (book, borrowing, user) does not exist. |
 | `ConflictError` | 409 | Business rule violations (e.g. zero copies, overdue block, renewal limit). |
 
-Hono's `app.onError` captures all unhandled and domain exceptions, ensuring that error responses follow a uniform JSON schema:
+Hono's `app.onError` captures all unhandled and domain exceptions, formatting them into a structured JSON payload:
 
 ```json
 {
-  "success": false,
   "error": {
-    "message": "You have reached the maximum limit of 5 active borrowed books.",
-    "status": 409
+    "name": "ConflictError",
+    "message": "You have reached the maximum limit of 5 active borrowed books."
   }
 }
 ```

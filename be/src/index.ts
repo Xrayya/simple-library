@@ -63,7 +63,7 @@ app.onError((err, c) => {
 app.use(
   "*",
   initAuthConfig((_) => ({
-    basePath: "/auth",
+    basePath: env.AUTH_BASE_PATH,
     redirectProxyUrl: env.AUTH_REDIRECT_PROXY_URL,
     adapter: DrizzleAdapter(db, {
       usersTable: users,
@@ -171,16 +171,20 @@ app.use(
   })),
 );
 
-const routes = app
+const api = new Hono()
   .route("/auth", authRoute)
   .route("/books", bookRoutes)
   .route("/borrowings", borrowingRoutes)
   .route("/users", userRoutes)
-  .route("/stats", statsRoutes)
-  .get('/', (c) => {
-    return c.text('Hello Hono!')
+  .route("/stats", statsRoutes);
+
+const routes = app
+  .route("/api", api)
+  .route("/", api)
+  .get("/", (c) => {
+    return c.text("Hello Hono!");
   });
 
-export type AppType = typeof routes;
-export default app
+export type AppType = typeof api;
+export default app;
 

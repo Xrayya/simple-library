@@ -7,6 +7,7 @@ const envSchema = z.object({
   AUTH_REDIRECT_PROXY_URL: z.url().optional(),
   DATABASE_URL: z.url().startsWith("postgresql://"),
   DATABASE_TABLE_PREFIX: z.string().default("simple-library"),
+  AUTH_BASE_PATH: z.string().default("/api/auth"),
   CLIENT_URL: z.url().default("http://localhost:3001"),
 });
 

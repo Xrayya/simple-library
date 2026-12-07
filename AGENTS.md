@@ -68,10 +68,11 @@ simple-library/
 │       │   ├── query.ts       # React Query queryOptions factories
 │       │   └── utils.ts       # Styling & classnames helpers (cn)
 │       ├── components/        # Application-level components
+│       │   ├── app-header.tsx             # Main application top navigation bar & user profile menu
 │       │   ├── book-table.tsx             # Reusable book table (TanStack Table v9)
 │       │   ├── admin-borrowing-table.tsx  # Reusable borrowing records table (TanStack Table v9)
-│       │   ├── app-sidebar.tsx            # Main application navigation sidebar
-│       │   ├── nav-user.tsx               # Sidebar user profile block
+│       │   ├── app-sidebar.tsx            # Preserved sidebar navigation component [Blueprint]
+│       │   ├── nav-user.tsx               # Preserved sidebar user profile block [Blueprint]
 │       │   └── ui/                        # Shadcn UI primitives (button, card, badge, skeleton, etc.)
 │       └── routes/            # File-based routes
 │           ├── __root.tsx     # Root route (QueryClientProvider, TanStack Devtools)

@@ -1,3 +1,4 @@
+// INFO: [Legacy Sandbox / Blueprint] Preserved sidebar component for optional console expansion.
 import { Route as adminBorrowingsRoute } from "#/routes/_auth/dashboard/admin/borrowings.tsx";
 import { Route as adminBooksRoute } from "#/routes/_auth/dashboard/admin/books/index.tsx";
 import { Route as adminUsersRoute } from "#/routes/_auth/dashboard/admin/users/index.tsx";

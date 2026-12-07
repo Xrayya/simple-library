@@ -17,7 +17,7 @@ flowchart TD
         Landing["Public Landing Page (/)"]
         AuthPages["Auth Pages (/login, /register)"]
         subgraph DashboardLayout ["Authenticated Layout (/_auth)"]
-            Sidebar["AppSidebar & UserNav"]
+            Header["AppHeader & User Menu"]
             Dashboard["Patron Catalog (/dashboard)"]
             Borrowing["My Loans (/dashboard/borrowing)"]
             AdminLayout["Admin Guard (/_auth/dashboard/admin)"]
@@ -87,9 +87,10 @@ simple-library/
 │   │   ├── styles.css         # Tailwind CSS v4 `@theme` configuration
 │   │   ├── data.ts            # Domain types, mock data, and status enums
 │   │   ├── components/        # Reusable domain & data table components
+│   │   │   ├── app-header.tsx             # Sticky top navigation bar & user profile menu
 │   │   │   ├── book-table.tsx             # Patron catalog table
 │   │   │   ├── admin-borrowing-table.tsx  # Circulation desk table
-│   │   │   ├── app-sidebar.tsx            # Navigation sidebar
+│   │   │   ├── app-sidebar.tsx            # Preserved sidebar navigation [Blueprint]
 │   │   │   └── ui/                        # Shadcn UI primitives backed by Base UI
 │   │   ├── lib/
 │   │   │   ├── backend.ts     # Hono RPC client instance (hc<AppType>)

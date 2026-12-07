@@ -1,10 +1,4 @@
-import { AppSidebar } from "#/components/app-sidebar.tsx";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "#/components/ui/sidebar.tsx";
-import { Separator } from "#/components/ui/separator.tsx";
+import { AppHeader } from "#/components/app-header.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useSession } from "@hono/auth-js/react";
@@ -41,22 +35,11 @@ function RouteComponent() {
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-          <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator
-              orientation="vertical"
-              className="mr-2 data-[orientation=vertical]:h-4"
-            />
-          </div>
-        </header>
-        <div className="@container/main px-8 transition-all duration-250 xl:px-4">
-          <Outlet />
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="flex min-h-screen flex-col bg-background">
+      <AppHeader />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <Outlet />
+      </main>
+    </div>
   );
 }

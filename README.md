@@ -115,13 +115,20 @@ docker compose exec be bunx drizzle-kit push
 docker compose exec be bun run src/db/seed.ts
 ```
 
-### 4. Access the Application & Testing
+### 4. Access the Application & Interactive Demo
 
 - **Frontend Application**: [`http://localhost:3001`](http://localhost:3001)
-  - Explore the public catalog immediately.
-  - Navigate to [`http://localhost:3001/register`](http://localhost:3001/register) to create a new patron account and test borrowing books.
 - **Backend API & Health**: [`http://localhost:3000`](http://localhost:3000) (e.g. `curl http://localhost:3000/api/books`)
 - **PostgreSQL Database**: `localhost:5432` (`user: postgres`, `password: postgres`, `db: simple_library`)
+
+#### 👑 Exploring the Demo: Patron vs. Admin Experience
+
+Simple Library has two distinct user perspectives. You can test both by creating accounts on the registration page ([`http://localhost:3001/register`](http://localhost:3001/register)):
+
+| Role | How to Sign Up | What to Test & Explore |
+| :--- | :--- | :--- |
+| **Reader (Patron)** | Register normally with email/password (or via Google OAuth) | • **Search & Discovery**: Real-time deferred search & category filters.<br>• **Borrow Request**: 1-click reservation (atomically decrements `availableCopies`).<br>• **1-Click Renewal**: Extend active loans by +7 days before due date.<br>• **Self-Cancellation**: Cancel pending requests to free copies.<br>• **Loan Dashboard**: Track active loans, due dates, and reading history. |
+| **Librarian (Admin)** | **Must register with Email/Password** and check **"Register as Librarian / Administrator"** *(Google OAuth defaults strictly to Patron)* | • **Inventory Management** (`/dashboard/admin/books`): Add new books, update copies, and manage book details.<br>• **Circulation Desk** (`/dashboard/admin/borrowings`): Approve pickup requests, check out books, process returns, and handle rejections.<br>• **User Directory** (`/dashboard/admin/users`): View all members, inspect loan counts, and audit patron history.<br>• **Circulation Analytics** (`/dashboard/analytics`): View library-wide loan volume, overdue counts, and turnover rates. |
 
 ### 5. Stopping the Stack
 

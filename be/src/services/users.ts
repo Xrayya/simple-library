@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle
 import { db } from "../db/db";
 import { borrowings, users } from "../db/schema";
 import { ConflictError, NotFoundError } from "../exceptions/base";
-import type { GetUsersQuery } from "../validation-schema/user";
+import type { GetUsersQuery, UpdateProfileBody } from "../validation-schema/user";
 
 export interface AdminUserItem {
   id: string;
@@ -10,6 +10,15 @@ export interface AdminUserItem {
   email: string;
   role: number;
   avatar: string;
+  activeLoansCount: number;
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: number;
+  image: string;
   activeLoansCount: number;
 }
 
@@ -141,4 +150,54 @@ export async function deleteUser(userId: string) {
 
   await db.delete(users).where(eq(users.id, userId));
   return { success: true };
+}
+
+export async function getUserProfile(userId: string): Promise<UserProfile> {
+  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  if (!user) {
+    throw new NotFoundError("User not found");
+  }
+
+  const [activeLoans] = await db
+    .select({ count: count() })
+    .from(borrowings)
+    .where(
+      and(
+        eq(borrowings.userId, userId),
+        inArray(borrowings.status, [0, 1, 2, 4]),
+      ),
+    );
+
+  return {
+    id: user.id,
+    name: user.name || "Unknown User",
+    email: user.email || "",
+    role: user.role,
+    image: user.image || "",
+    activeLoansCount: Number(activeLoans?.count ?? 0),
+  };
+}
+
+export async function updateUserProfile(
+  userId: string,
+  data: UpdateProfileBody,
+): Promise<UserProfile> {
+  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  if (!user) {
+    throw new NotFoundError("User not found");
+  }
+
+  const updates: Partial<{ name: string; image: string | null }> = {};
+  if (data.name !== undefined) {
+    updates.name = data.name.trim();
+  }
+  if (data.image !== undefined) {
+    updates.image = data.image.trim() === "" ? null : data.image.trim();
+  }
+
+  if (Object.keys(updates).length > 0) {
+    await db.update(users).set(updates).where(eq(users.id, userId));
+  }
+
+  return getUserProfile(userId);
 }

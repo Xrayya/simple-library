@@ -1,14 +1,45 @@
 import { Hono } from "hono";
-import { adminGuard } from "../middlewares/auth";
-import { validateParamRequest, validateQueryRequest } from "../middlewares/validation";
-import { deleteUser, getUserById, getUsers } from "../services/users";
+import { adminGuard, authGuard } from "../middlewares/auth";
+import {
+  validateJsonRequest,
+  validateParamRequest,
+  validateQueryRequest,
+} from "../middlewares/validation";
+import {
+  deleteUser,
+  getUserById,
+  getUserProfile,
+  getUsers,
+  updateUserProfile,
+} from "../services/users";
 import {
   deleteUserSchema,
   getUserByIdSchema,
   getUsersSchema,
+  updateProfileSchema,
 } from "../validation-schema/user";
 
 export const userRoutes = new Hono()
+  .get(
+    "/me",
+    authGuard(),
+    async (c) => {
+      const user = c.get("currentUser");
+      const profile = await getUserProfile(user.id);
+      return c.json(profile);
+    },
+  )
+  .patch(
+    "/me",
+    authGuard(),
+    ...validateJsonRequest(updateProfileSchema),
+    async (c) => {
+      const user = c.get("currentUser");
+      const body = c.req.valid("json");
+      const updated = await updateUserProfile(user.id, body);
+      return c.json(updated);
+    },
+  )
   .get(
     "/",
     adminGuard(),

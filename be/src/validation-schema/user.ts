@@ -34,3 +34,27 @@ export const getUsersSchema = new BaseRequestSchema({
 });
 
 export type GetUsersQuery = z.infer<typeof getUsersSchema.query>;
+
+export const updateProfileSchema = new BaseRequestSchema({
+  jsonSchema: z.object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Name must be at least 2 characters")
+      .max(100, "Name must not exceed 100 characters")
+      .optional(),
+    image: z
+      .string()
+      .trim()
+      .url("Must be a valid URL")
+      .or(z.literal(""))
+      .optional(),
+  }),
+  cookieSchema: z.object({}),
+  formSchema: z.object({}),
+  headerSchema: z.object({}),
+  paramSchema: z.object({}),
+  querySchema: z.object({}),
+});
+
+export type UpdateProfileBody = z.infer<typeof updateProfileSchema.json>;

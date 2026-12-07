@@ -190,4 +190,65 @@ describe("Users Routes Integration", () => {
       }
     });
   });
+
+  describe("GET /users/me", () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request("/users/me");
+      expect(res.status).toBe(401);
+    });
+
+    it("should return authenticated user profile with active loans count", async () => {
+      const res = await app.request("/users/me", {
+        headers: { cookie: userCookie },
+      });
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as any;
+      expect(data.id).toBe(testUser.id);
+      expect(data.email).toBe(testUser.email);
+      expect(data.name).toBe(testUser.name);
+      expect(data.activeLoansCount).toBe(0);
+    });
+  });
+
+  describe("PATCH /users/me", () => {
+    it("should reject unauthenticated request with 401", async () => {
+      const res = await app.request("/users/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "New Name" }),
+      });
+      expect(res.status).toBe(401);
+    });
+
+    it("should reject invalid name with 400", async () => {
+      const res = await app.request("/users/me", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({ name: "A" }),
+      });
+      expect(res.status).toBe(400);
+    });
+
+    it("should successfully update user name and image", async () => {
+      const res = await app.request("/users/me", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          cookie: userCookie,
+        },
+        body: JSON.stringify({
+          name: "Updated Name",
+          image: "https://example.com/avatar.jpg",
+        }),
+      });
+      expect(res.status).toBe(200);
+      const data = (await res.json()) as any;
+      expect(data.id).toBe(testUser.id);
+      expect(data.name).toBe("Updated Name");
+      expect(data.image).toBe("https://example.com/avatar.jpg");
+    });
+  });
 });

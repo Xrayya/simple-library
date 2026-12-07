@@ -5,6 +5,7 @@ import { Route as borrowingRoute } from "#/routes/_auth/dashboard/borrowing.tsx"
 import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as homeRoute } from "#/routes/index.tsx";
 import { Route as loginRoute } from "#/routes/login.tsx";
+import { Route as profileRoute } from "#/routes/_auth/dashboard/profile.tsx";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  User,
   Users,
 } from "lucide-react";
 
@@ -226,6 +228,17 @@ export function AppHeader() {
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem
+                render={
+                  <Link
+                    to={profileRoute.to}
+                    className="flex w-full items-center"
+                  >
+                    <User className="mr-2 size-4" />
+                    <span>Profile & Account</span>
+                  </Link>
+                }
+              />
+              <DropdownMenuItem
                 className="cursor-pointer"
                 onClick={() => {
                   window.location.href = homeRoute.to;
@@ -373,6 +386,24 @@ export function AppHeader() {
                 )}
 
                 <Separator className="my-2" />
+                <SheetClose
+                  render={
+                    <Link
+                      to={profileRoute.to}
+                      activeProps={{
+                        className:
+                          "bg-muted text-foreground font-semibold shadow-2xs",
+                      }}
+                      inactiveProps={{
+                        className: "text-muted-foreground hover:bg-muted",
+                      }}
+                      className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors"
+                    >
+                      <User className="size-4" />
+                      Profile & Account
+                    </Link>
+                  }
+                />
                 <SheetClose
                   render={
                     <Button

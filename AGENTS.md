@@ -83,6 +83,7 @@ simple-library/
 │           └── _auth/
 │               └── dashboard/ # Authenticated management portal (/dashboard)
 │                   ├── index.tsx              # Patron catalog table & search (/dashboard)
+│                   ├── profile.tsx            # Patron and staff profile & settings (/dashboard/profile)
 │                   ├── borrowing.tsx          # Member's active and historical borrowed books view (/dashboard/borrowing)
 │                   ├── admin.tsx              # Admin layout guard (redirects standard users)
 │                   └── admin/

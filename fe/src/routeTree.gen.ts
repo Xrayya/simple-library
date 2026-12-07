@@ -17,6 +17,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AuthDashboardIndexRouteImport } from './routes/_auth/dashboard/index'
 import { Route as AuthDashboardAdminRouteImport } from './routes/_auth/dashboard/admin'
 import { Route as AuthDashboardBorrowingRouteImport } from './routes/_auth/dashboard/borrowing'
+import { Route as AuthDashboardProfileRouteImport } from './routes/_auth/dashboard/profile'
 import { Route as AuthDashboardAdminBorrowingsRouteImport } from './routes/_auth/dashboard/admin/borrowings'
 import { Route as AuthDashboardAdminBooksIndexRouteImport } from './routes/_auth/dashboard/admin/books/index'
 import { Route as AuthDashboardAdminBooksBookIdRouteImport } from './routes/_auth/dashboard/admin/books/$bookId'
@@ -62,6 +63,11 @@ const AuthDashboardBorrowingRoute = AuthDashboardBorrowingRouteImport.update({
   path: '/dashboard/borrowing',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthDashboardProfileRoute = AuthDashboardProfileRouteImport.update({
+  id: '/dashboard/profile',
+  path: '/dashboard/profile',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthDashboardAdminBorrowingsRoute =
   AuthDashboardAdminBorrowingsRouteImport.update({
     id: '/borrowings',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/dashboard/admin': typeof AuthDashboardAdminRouteWithChildren
   '/dashboard/borrowing': typeof AuthDashboardBorrowingRoute
+  '/dashboard/profile': typeof AuthDashboardProfileRoute
   '/dashboard/': typeof AuthDashboardIndexRoute
   '/dashboard/admin/borrowings': typeof AuthDashboardAdminBorrowingsRoute
   '/dashboard/admin/books/$bookId': typeof AuthDashboardAdminBooksBookIdRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/dashboard/admin': typeof AuthDashboardAdminRouteWithChildren
   '/dashboard/borrowing': typeof AuthDashboardBorrowingRoute
+  '/dashboard/profile': typeof AuthDashboardProfileRoute
   '/dashboard': typeof AuthDashboardIndexRoute
   '/dashboard/admin/borrowings': typeof AuthDashboardAdminBorrowingsRoute
   '/dashboard/admin/books/$bookId': typeof AuthDashboardAdminBooksBookIdRoute
@@ -130,6 +138,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/_auth/dashboard/admin': typeof AuthDashboardAdminRouteWithChildren
   '/_auth/dashboard/borrowing': typeof AuthDashboardBorrowingRoute
+  '/_auth/dashboard/profile': typeof AuthDashboardProfileRoute
   '/_auth/dashboard/': typeof AuthDashboardIndexRoute
   '/_auth/dashboard/admin/borrowings': typeof AuthDashboardAdminBorrowingsRoute
   '/_auth/dashboard/admin/books/$bookId': typeof AuthDashboardAdminBooksBookIdRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/dashboard/admin'
     | '/dashboard/borrowing'
+    | '/dashboard/profile'
     | '/dashboard/'
     | '/dashboard/admin/borrowings'
     | '/dashboard/admin/books/$bookId'
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/dashboard/admin'
     | '/dashboard/borrowing'
+    | '/dashboard/profile'
     | '/dashboard'
     | '/dashboard/admin/borrowings'
     | '/dashboard/admin/books/$bookId'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/_auth/dashboard/admin'
     | '/_auth/dashboard/borrowing'
+    | '/_auth/dashboard/profile'
     | '/_auth/dashboard/'
     | '/_auth/dashboard/admin/borrowings'
     | '/_auth/dashboard/admin/books/$bookId'
@@ -249,6 +261,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthDashboardBorrowingRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/dashboard/profile': {
+      id: '/_auth/dashboard/profile'
+      path: '/dashboard/profile'
+      fullPath: '/dashboard/profile'
+      preLoaderRoute: typeof AuthDashboardProfileRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/dashboard/admin/borrowings': {
       id: '/_auth/dashboard/admin/borrowings'
       path: '/borrowings'
@@ -309,12 +328,14 @@ const AuthDashboardAdminRouteWithChildren =
 interface AuthRouteChildren {
   AuthDashboardAdminRoute: typeof AuthDashboardAdminRouteWithChildren
   AuthDashboardBorrowingRoute: typeof AuthDashboardBorrowingRoute
+  AuthDashboardProfileRoute: typeof AuthDashboardProfileRoute
   AuthDashboardIndexRoute: typeof AuthDashboardIndexRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthDashboardAdminRoute: AuthDashboardAdminRouteWithChildren,
   AuthDashboardBorrowingRoute: AuthDashboardBorrowingRoute,
+  AuthDashboardProfileRoute: AuthDashboardProfileRoute,
   AuthDashboardIndexRoute: AuthDashboardIndexRoute,
 }
 

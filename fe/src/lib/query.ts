@@ -8,6 +8,7 @@ import {
   type Borrowing,
   type User,
   type UserFilter,
+  type UserProfile,
 } from "#/data.ts";
 import { backend } from "#/lib/backend.ts";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
@@ -209,6 +210,28 @@ export function adminUserListOptions(filter?: UserFilter) {
           activeLoansCount: u.activeLoansCount,
         })),
         totalCount: data.totalCount,
+      };
+    },
+  });
+}
+
+export function currentUserProfileOptions() {
+  return queryOptions({
+    queryKey: ["current-user-profile"] as const,
+    queryFn: async (): Promise<UserProfile> => {
+      const res = await backend.users.me.$get();
+      if (!res.ok) {
+        throw new Error("Failed to fetch user profile");
+      }
+
+      const data = await res.json();
+      return {
+        id: data.id,
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        image: data.image ?? "",
+        activeLoansCount: data.activeLoansCount,
       };
     },
   });

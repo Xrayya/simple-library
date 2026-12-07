@@ -19,6 +19,7 @@ flowchart TD
         subgraph DashboardLayout ["Authenticated Layout (/_auth)"]
             Header["AppHeader & User Menu"]
             Dashboard["Patron Catalog (/dashboard)"]
+            Profile["Profile & Settings (/dashboard/profile)"]
             Borrowing["My Loans (/dashboard/borrowing)"]
             AdminLayout["Admin Guard (/_auth/dashboard/admin)"]
             AdminBooks["Manage Books (/dashboard/admin/books)"]

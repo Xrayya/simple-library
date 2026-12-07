@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSession } from "@hono/auth-js/react";
+import { signOut, useSession } from "@hono/auth-js/react";
 import { Route as loginRoute } from "#/routes/login.tsx";
 import { Route as registerRoute } from "#/routes/register.tsx";
 import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
@@ -14,6 +14,7 @@ import {
 } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { ThemeToggle } from "#/components/theme-toggle.tsx";
+import { UserRole } from "#/data.ts";
 import {
   ArrowRight,
   BookOpen,
@@ -25,6 +26,7 @@ import {
   Library,
   RotateCw,
   Shield,
+  ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -37,6 +39,8 @@ function LandingPageComponent() {
   const { data: session, status } = useSession();
   const isAuthenticated = status === "authenticated" && Boolean(session);
   const isLoading = status === "loading";
+  const isAdmin =
+    (session?.user as { role?: number } | undefined)?.role === UserRole.Admin;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -160,6 +164,110 @@ function LandingPageComponent() {
                   </Link>
                 </>
               )}
+            </div>
+
+            {/* Portfolio Showcase / Admin Exploration Callout */}
+            <div className="mt-8 w-full max-w-xl rounded-xl border border-primary/20 bg-primary/5 p-4 text-left shadow-xs transition-all hover:border-primary/30">
+              <div className="flex items-start gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  {isAdmin ? (
+                    <ShieldCheck className="size-4.5" />
+                  ) : (
+                    <Shield className="size-4.5" />
+                  )}
+                </div>
+                <div className="flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-foreground">
+                      {isAdmin
+                        ? "Administrator Access Active"
+                        : isAuthenticated
+                          ? "Currently Signed in as Patron"
+                          : "Exploring this Portfolio Project?"}
+                    </span>
+                    <Badge
+                      variant="secondary"
+                      className="h-4 text-[10px] px-1.5 text-primary"
+                    >
+                      {isAdmin
+                        ? "Admin Role"
+                        : isAuthenticated
+                          ? "Patron Role"
+                          : "Dual Roles"}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {isAdmin ? (
+                      <>
+                        You are currently signed in with full administrative
+                        privileges. You can manage physical book inventory,
+                        approve or reject loan requests, and review member loan
+                        histories.
+                      </>
+                    ) : isAuthenticated ? (
+                      <>
+                        You are currently signed in as a standard{" "}
+                        <strong>Patron</strong>. To test the{" "}
+                        <strong>Admin & Librarian</strong> features (inventory
+                        controls, circulation desk approvals, and analytics),
+                        sign out and register an account using{" "}
+                        <strong>email/password</strong> with the{" "}
+                        <strong>Librarian / Administrator</strong> option
+                        selected.
+                      </>
+                    ) : (
+                      <>
+                        Experience both sides of the system! You can register as
+                        a <strong>Standard Patron</strong> (via Google or
+                        credentials) to borrow books, or register via{" "}
+                        <strong>email/password</strong> and check{" "}
+                        <strong>Register as Librarian / Administrator</strong>{" "}
+                        to unlock inventory controls, circulation desk
+                        approvals, and analytics.
+                      </>
+                    )}
+                  </p>
+                  <div className="pt-1.5 flex flex-wrap items-center gap-3">
+                    {isAdmin ? (
+                      <Link
+                        to={dashboardRoute.to}
+                        className="text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80 inline-flex items-center gap-1"
+                      >
+                        Open Admin Dashboard
+                        <ArrowRight className="size-3" />
+                      </Link>
+                    ) : isAuthenticated ? (
+                      <>
+                        <Link
+                          to={dashboardRoute.to}
+                          className="text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80 inline-flex items-center gap-1"
+                        >
+                          Go to My Dashboard
+                          <ArrowRight className="size-3" />
+                        </Link>
+                        <span className="text-muted-foreground text-xs">•</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            signOut({ callbackUrl: registerRoute.to })
+                          }
+                          className="text-xs text-primary underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                        >
+                          Sign out & Switch to Admin
+                        </button>
+                      </>
+                    ) : (
+                      <Link
+                        to={registerRoute.to}
+                        className="text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80 inline-flex items-center gap-1"
+                      >
+                        Try Admin Experience
+                        <ArrowRight className="size-3" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Quick Metrics Bar */}
@@ -426,7 +534,7 @@ function LandingPageComponent() {
               Browse the catalog, request books, and manage your reading journey
               from any device.
             </p>
-            <div className="mt-6 flex items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {isLoading ? (
                 <Skeleton className="h-10 w-36 rounded-md" />
               ) : isAuthenticated ? (
@@ -437,12 +545,24 @@ function LandingPageComponent() {
                   </Button>
                 </Link>
               ) : (
-                <Link to={registerRoute.to}>
-                  <Button size="lg" className="gap-2 shadow-xs">
-                    Create a Free Account
-                    <ArrowRight className="size-4" />
-                  </Button>
-                </Link>
+                <>
+                  <Link to={registerRoute.to}>
+                    <Button size="lg" className="gap-2 shadow-xs">
+                      Join as Member
+                      <ArrowRight className="size-4" />
+                    </Button>
+                  </Link>
+                  <Link to={registerRoute.to}>
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      className="gap-2 shadow-xs"
+                    >
+                      <Shield className="size-4 text-primary" />
+                      Explore as Admin
+                    </Button>
+                  </Link>
+                </>
               )}
             </div>
           </div>

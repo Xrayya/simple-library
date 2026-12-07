@@ -19,7 +19,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -27,6 +26,7 @@ import {
 } from "lucide-react";
 import { Fragment, useState, type ComponentProps } from "react";
 import { Badge } from "#/components/ui/badge.tsx";
+import { BookCover } from "#/components/book-cover.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Select,
@@ -59,20 +59,15 @@ const columns: Array<ColumnDef<typeof features, Book>> = [
   {
     accessorKey: "coverUrl",
     header: "Cover",
-    cell: (info) => {
-      const coverUrl = info.getValue() as string | undefined;
-      return coverUrl ? (
-        <img
-          src={coverUrl}
-          alt={info.row.original.title}
-          className="h-16 w-12 rounded-md object-cover shadow-sm"
-        />
-      ) : (
-        <div className="flex h-16 w-12 items-center justify-center rounded-md bg-muted text-muted-foreground shadow-xs">
-          <BookOpen className="size-5 opacity-40" />
-        </div>
-      );
-    },
+    cell: (info) => (
+      <BookCover
+        title={info.row.original.title}
+        author={info.row.original.author}
+        category={info.row.original.categoryName}
+        coverUrl={info.getValue() as string | undefined}
+        size="md"
+      />
+    ),
     enableSorting: false,
   },
   {
@@ -229,17 +224,14 @@ export function BookTable({
                     >
                       <TableCell colSpan={columns.length} className="p-6">
                         <div className="flex animate-in gap-8 duration-200 fade-in slide-in-from-top-2">
-                          {row.original.coverUrl ? (
-                            <img
-                              src={row.original.coverUrl}
-                              alt={row.original.title}
-                              className="h-72 w-48 rounded-lg object-cover shadow-lg"
-                            />
-                          ) : (
-                            <div className="flex h-72 w-48 items-center justify-center rounded-lg bg-muted text-muted-foreground shadow-lg">
-                              <BookOpen className="size-12 opacity-40" />
-                            </div>
-                          )}
+                          <BookCover
+                            title={row.original.title}
+                            author={row.original.author}
+                            category={row.original.categoryName}
+                            coverUrl={row.original.coverUrl}
+                            size="lg"
+                            className="h-72 w-48 rounded-lg shadow-lg"
+                          />
                           <div className="flex-1">
                             <ul className="m-0 list-none space-y-2 p-0 text-sm">
                               <li>

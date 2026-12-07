@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "#/components/ui/alert-dialog.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
+import { BookCover } from "#/components/book-cover.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import {
@@ -48,7 +49,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { PaginationState, SortingState } from "@tanstack/react-table";
 import {
   ArrowLeft,
-  BookOpen,
   Building2,
   Calendar,
   Layers,
@@ -540,17 +540,14 @@ function RouteComponent() {
       <Card>
         <CardContent className="p-6">
           <div className="flex flex-col gap-6 sm:flex-row">
-            {book.coverUrl ? (
-              <img
-                src={book.coverUrl}
-                alt={book.title}
-                className="h-48 w-32 shrink-0 rounded-md object-cover shadow-md"
-              />
-            ) : (
-              <div className="flex h-48 w-32 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                <BookOpen className="size-10" />
-              </div>
-            )}
+            <BookCover
+              title={book.title}
+              author={book.author}
+              category={book.categoryName}
+              coverUrl={book.coverUrl}
+              size="lg"
+              className="h-48 w-32 shrink-0 rounded-md shadow-md"
+            />
 
             <div className="flex flex-1 flex-col justify-between space-y-4">
               <div className="space-y-2">

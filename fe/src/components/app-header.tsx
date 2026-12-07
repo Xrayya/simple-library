@@ -6,6 +6,7 @@ import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as homeRoute } from "#/routes/index.tsx";
 import { Route as loginRoute } from "#/routes/login.tsx";
 import { Route as profileRoute } from "#/routes/_auth/dashboard/profile.tsx";
+import { Route as analyticsRoute } from "#/routes/_auth/dashboard/analytics.tsx";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  TrendingUp,
   User,
   Users,
 } from "lucide-react";
@@ -116,6 +118,21 @@ export function AppHeader() {
             >
               <BookOpen className="size-4" />
               My Loans
+            </Link>
+
+            <Link
+              to={analyticsRoute.to}
+              activeProps={{
+                className: "bg-muted text-foreground font-semibold shadow-2xs",
+              }}
+              inactiveProps={{
+                className:
+                  "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+              }}
+              className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+            >
+              <TrendingUp className="size-4" />
+              Analytics
             </Link>
 
             {isAdmin && (
@@ -239,6 +256,19 @@ export function AppHeader() {
                 }
               />
               <DropdownMenuItem
+                render={
+                  <Link
+                    to={analyticsRoute.to}
+                    className="flex w-full items-center"
+                  >
+                    <TrendingUp className="mr-2 size-4" />
+                    <span>
+                      {isAdmin ? "Library Analytics" : "Reading Insights"}
+                    </span>
+                  </Link>
+                }
+              />
+              <DropdownMenuItem
                 className="cursor-pointer"
                 onClick={() => {
                   window.location.href = homeRoute.to;
@@ -318,6 +348,24 @@ export function AppHeader() {
                     >
                       <BookOpen className="size-4" />
                       My Loans
+                    </Link>
+                  }
+                />
+                <SheetClose
+                  render={
+                    <Link
+                      to={analyticsRoute.to}
+                      activeProps={{
+                        className:
+                          "bg-muted text-foreground font-semibold shadow-2xs",
+                      }}
+                      inactiveProps={{
+                        className: "text-muted-foreground hover:bg-muted",
+                      }}
+                      className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors"
+                    >
+                      <TrendingUp className="size-4" />
+                      Analytics
                     </Link>
                   }
                 />

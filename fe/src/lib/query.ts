@@ -9,6 +9,8 @@ import {
   type User,
   type UserFilter,
   type UserProfile,
+  type AdminStats,
+  type PatronStats,
 } from "#/data.ts";
 import { backend } from "#/lib/backend.ts";
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
@@ -233,6 +235,32 @@ export function currentUserProfileOptions() {
         image: data.image ?? "",
         activeLoansCount: data.activeLoansCount,
       };
+    },
+  });
+}
+
+export function patronStatsQueryOptions() {
+  return queryOptions({
+    queryKey: ["stats", "patron"] as const,
+    queryFn: async (): Promise<PatronStats> => {
+      const res = await backend.stats.patron.$get();
+      if (!res.ok) {
+        throw new Error("Failed to fetch patron stats");
+      }
+      return res.json();
+    },
+  });
+}
+
+export function adminStatsQueryOptions() {
+  return queryOptions({
+    queryKey: ["stats", "admin"] as const,
+    queryFn: async (): Promise<AdminStats> => {
+      const res = await backend.stats.admin.$get();
+      if (!res.ok) {
+        throw new Error("Failed to fetch admin stats");
+      }
+      return res.json();
     },
   });
 }

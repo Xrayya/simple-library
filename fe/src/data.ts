@@ -429,6 +429,54 @@ export type UserFilter = {
   sorting?: SortingState;
 };
 
+export type PatronStats = {
+  activeLoansCount: number;
+  maxActiveLoans: number;
+  lifetimeLoansCount: number;
+  returnedCount: number;
+  returnedOnTimeCount: number;
+  overdueCount: number;
+  onTimeRate: number;
+  favoriteCategory: string | null;
+  categoryBreakdown: { category: string; count: number; percentage: number }[];
+  earliestDueDate: string | null;
+  earliestDueBookTitle: string | null;
+  isOverdue: boolean;
+};
+
+export type AdminStats = {
+  totalBooks: number;
+  totalCopies: number;
+  availableCopies: number;
+  borrowedCopies: number;
+  inventoryUtilizationRate: number;
+  zeroStockBooksCount: number;
+  statusCounts: {
+    requested: number;
+    readyToPickUp: number;
+    borrowed: number;
+    returned: number;
+    overdue: number;
+    rejected: number;
+  };
+  totalActiveLoans: number;
+  topBorrowedBooks: {
+    bookId: string;
+    title: string;
+    publisher: string;
+    category: string;
+    coverImage: string;
+    borrowCount: number;
+  }[];
+  categoryBreakdown: {
+    category: string;
+    totalBooks: number;
+    borrowCount: number;
+  }[];
+  totalPatrons: number;
+  activePatronsCount: number;
+};
+
 // INFO: [Legacy Sandbox / Blueprint] In-memory mock users array from early prototyping.
 export const mockUsers: User[] = [
   {

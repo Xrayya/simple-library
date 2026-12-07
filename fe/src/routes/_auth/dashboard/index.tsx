@@ -36,25 +36,39 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
+import { Progress } from "@/components/ui/progress.tsx";
+import { Route as analyticsRoute } from "#/routes/_auth/dashboard/analytics.tsx";
 import {
   bookCategories,
   BorrowingStatus,
+  UserRole,
   type Book,
   type BookFilter,
   type Borrowing,
 } from "#/data.ts";
 import { backend } from "#/lib/backend.ts";
-import { bookListOptions, userActiveBorrowingsOptions } from "#/lib/query.ts";
+import {
+  adminStatsQueryOptions,
+  bookListOptions,
+  patronStatsQueryOptions,
+  userActiveBorrowingsOptions,
+} from "#/lib/query.ts";
 import { useSession } from "@hono/auth-js/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { type PaginationState, type SortingState } from "@tanstack/react-table";
 import {
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
   ChevronDown,
   RotateCcw,
   Search,
+  ShieldAlert,
   SlidersHorizontal,
+  TrendingUp,
   X,
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
@@ -196,9 +210,193 @@ const defaultFormValues: AdvancedFormValues = {
   availableOnly: false,
 };
 
+function DashboardStatsBanner({ isAdmin }: { isAdmin: boolean }) {
+  if (isAdmin) {
+    return <AdminDashboardStatsSummary />;
+  }
+  return <PatronDashboardStatsSummary />;
+}
+
+function PatronDashboardStatsSummary() {
+  const { data: stats, isLoading } = useQuery(patronStatsQueryOptions());
+
+  if (isLoading || !stats) {
+    return null;
+  }
+
+  const quotaPercent = Math.min(
+    100,
+    Math.round((stats.activeLoansCount / stats.maxActiveLoans) * 100),
+  );
+
+  return (
+    <Card className="border-border/60 bg-muted/20">
+      <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
+        <div className="flex items-center gap-2">
+          <BookOpen className="size-4 text-primary" />
+          <CardTitle className="text-sm font-semibold">
+            My Reading Snapshot
+          </CardTitle>
+        </div>
+        <Link
+          to={analyticsRoute.to}
+          className="inline-flex items-center text-xs font-medium text-primary hover:underline"
+        >
+          <span>View Insights</span>
+          <ArrowRight className="ml-1 size-3" />
+        </Link>
+      </CardHeader>
+      <CardContent className="pb-4 px-5">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {/* Quota */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Borrowing Quota</span>
+              <span className="font-semibold text-foreground">
+                {stats.activeLoansCount} / {stats.maxActiveLoans} Books
+              </span>
+            </div>
+            <Progress value={quotaPercent} />
+          </div>
+
+          {/* Due Date Watch */}
+          <div className="space-y-1 text-xs">
+            <div className="text-muted-foreground">Due Date Status</div>
+            <div className="flex items-center gap-1.5 font-semibold text-foreground">
+              {stats.isOverdue ? (
+                <>
+                  <ShieldAlert className="size-3.5 text-destructive" />
+                  <span className="text-destructive font-semibold">
+                    {stats.overdueCount} Overdue Item
+                    {stats.overdueCount > 1 ? "s" : ""}
+                  </span>
+                </>
+              ) : stats.earliestDueDate ? (
+                <>
+                  <Calendar className="size-3.5 text-primary" />
+                  <span>
+                    Due{" "}
+                    {new Date(stats.earliestDueDate).toLocaleDateString(
+                      "en-US",
+                      {
+                        month: "short",
+                        day: "numeric",
+                      },
+                    )}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                  <span>All caught up</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Lifetime Milestones */}
+          <div className="space-y-1 text-xs">
+            <div className="text-muted-foreground">Reading Journey</div>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground">
+                {stats.lifetimeLoansCount} Books Read
+              </span>
+              {stats.favoriteCategory && (
+                <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                  {stats.favoriteCategory}
+                </Badge>
+              )}
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AdminDashboardStatsSummary() {
+  const { data: stats, isLoading } = useQuery(adminStatsQueryOptions());
+
+  if (isLoading || !stats) {
+    return null;
+  }
+
+  return (
+    <Card className="border-border/60 bg-muted/20">
+      <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
+        <div className="flex items-center gap-2">
+          <TrendingUp className="size-4 text-blue-500" />
+          <CardTitle className="text-sm font-semibold">
+            Library Circulation Pulse
+          </CardTitle>
+        </div>
+        <Link
+          to={analyticsRoute.to}
+          className="inline-flex items-center text-xs font-medium text-primary hover:underline"
+        >
+          <span>Full Analytics</span>
+          <ArrowRight className="ml-1 size-3" />
+        </Link>
+      </CardHeader>
+      <CardContent className="pb-4 px-5">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {/* Active Pipeline */}
+          <div className="space-y-1 text-xs">
+            <div className="text-muted-foreground">Active Pipeline</div>
+            <div className="flex items-center gap-2 font-semibold text-foreground">
+              <span>{stats.totalActiveLoans} Loans in Motion</span>
+              <Badge variant="outline" className="text-[10px]">
+                {stats.statusCounts.requested} Req /{" "}
+                {stats.statusCounts.readyToPickUp} Ready
+              </Badge>
+            </div>
+          </div>
+
+          {/* Inventory Utilization */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Inventory In Use</span>
+              <span className="font-semibold text-foreground">
+                {stats.inventoryUtilizationRate}% ({stats.borrowedCopies}/
+                {stats.totalCopies})
+              </span>
+            </div>
+            <Progress value={stats.inventoryUtilizationRate} />
+          </div>
+
+          {/* Circulation Health */}
+          <div className="space-y-1 text-xs">
+            <div className="text-muted-foreground">Circulation Health</div>
+            <div className="flex items-center gap-1.5 font-semibold">
+              {stats.statusCounts.overdue > 0 ? (
+                <>
+                  <ShieldAlert className="size-3.5 text-destructive" />
+                  <span className="text-destructive">
+                    {stats.statusCounts.overdue} Overdue Loan
+                    {stats.statusCounts.overdue > 1 ? "s" : ""}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                  <span className="text-emerald-700 dark:text-emerald-400">
+                    Zero Overdue Records
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function RouteComponent() {
   const { data: session } = useSession();
   const userId = session?.user?.id;
+  const isAdmin =
+    (session?.user as { role?: number } | undefined)?.role === UserRole.Admin;
   const [globalFilter, setGlobalFilter] = useState("");
   const deferredFilter = useDeferredValue(globalFilter);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
@@ -281,7 +479,9 @@ function RouteComponent() {
   }
 
   return (
-    <div className="flex flex-col gap-10 p-8">
+    <div className="flex flex-col gap-8 p-8">
+      <DashboardStatsBanner isAdmin={isAdmin} />
+
       <section>
         <div className="mb-4 flex flex-col gap-1">
           <h3 className="text-lg font-semibold">Books</h3>

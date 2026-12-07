@@ -249,7 +249,9 @@ function LandingPageComponent() {
                         <button
                           type="button"
                           onClick={() =>
-                            signOut({ callbackUrl: registerRoute.to })
+                            signOut({
+                              callbackUrl: `${registerRoute.to}?role=admin`,
+                            })
                           }
                           className="text-xs text-primary underline underline-offset-4 hover:opacity-80 cursor-pointer"
                         >
@@ -259,6 +261,7 @@ function LandingPageComponent() {
                     ) : (
                       <Link
                         to={registerRoute.to}
+                        search={{ role: "admin" }}
                         className="text-xs font-semibold text-primary underline underline-offset-4 hover:opacity-80 inline-flex items-center gap-1"
                       >
                         Try Admin Experience
@@ -552,7 +555,7 @@ function LandingPageComponent() {
                       <ArrowRight className="size-4" />
                     </Button>
                   </Link>
-                  <Link to={registerRoute.to}>
+                  <Link to={registerRoute.to} search={{ role: "admin" }}>
                     <Button
                       size="lg"
                       variant="outline"

@@ -2,7 +2,7 @@ import { signIn, useSession } from "@hono/auth-js/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, LoaderCircle, Sparkles } from "lucide-react";
+import { ArrowLeft, BookOpen, LoaderCircle, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Badge } from "#/components/ui/badge.tsx";
@@ -29,10 +29,14 @@ import { Input } from "#/components/ui/input.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { backend } from "#/lib/backend.ts";
+import { Route as homeRoute } from "#/routes/index.tsx";
 import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as loginRoute } from "#/routes/login.tsx";
 
 export const Route = createFileRoute("/register")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    role: typeof search.role === "string" ? search.role : undefined,
+  }),
   component: RouteComponent,
 });
 
@@ -54,6 +58,7 @@ const registerSchema = z
 
 function RouteComponent() {
   const navigate = useNavigate();
+  const search = Route.useSearch();
   const { status } = useSession();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -116,7 +121,7 @@ function RouteComponent() {
       email: "",
       password: "",
       confirmPassword: "",
-      isAdmin: false,
+      isAdmin: search.role === "admin",
     },
     onSubmit: async ({ value }) => {
       const parsed = registerSchema.safeParse(value);
@@ -153,16 +158,31 @@ function RouteComponent() {
 
   return (
     <div className="relative flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
+      <div className="absolute top-4 left-4 z-10">
+        <Link to={homeRoute.to}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to Home
+          </Button>
+        </Link>
+      </div>
       <div className="absolute top-4 right-4 z-10">
         <ThemeToggle />
       </div>
       <div className="flex w-full max-w-sm flex-col gap-6">
-        <div className="flex items-center gap-2 self-center font-semibold text-lg">
+        <Link
+          to={homeRoute.to}
+          className="flex items-center gap-2 self-center font-semibold text-lg transition-opacity hover:opacity-80"
+        >
           <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <BookOpen className="size-4" />
           </div>
           Simple Library
-        </div>
+        </Link>
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader className="text-center">

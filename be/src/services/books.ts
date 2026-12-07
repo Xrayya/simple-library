@@ -167,25 +167,15 @@ export async function updateBook(
   const [updated] = await db
     .update(books)
     .set({
-      ...(input.title !== undefined ? { title: input.title } : {}),
-      ...(input.publisher !== undefined ? { publisher: input.publisher } : {}),
-      ...(input.year !== undefined ? { year: input.year } : {}),
-      ...(input.edition !== undefined ? { edition: input.edition } : {}),
-      ...(input.description !== undefined
-        ? { description: input.description }
-        : {}),
-      ...(input.categoryName !== undefined
-        ? { categoryName: input.categoryName }
-        : {}),
-      ...(input.coverUrl !== undefined
-        ? { coverUrl: input.coverUrl || null }
-        : {}),
-      ...(input.totalCopies !== undefined
-        ? { totalCopies: input.totalCopies }
-        : {}),
-      ...(newAvailable !== undefined
-        ? { availableCopies: newAvailable }
-        : {}),
+      title: input.title,
+      publisher: input.publisher,
+      year: input.year,
+      edition: input.edition,
+      description: input.description,
+      categoryName: input.categoryName,
+      coverUrl: input.coverUrl,
+      totalCopies: input.totalCopies,
+      availableCopies: newAvailable,
       updatedAt: new Date(),
     })
     .where(eq(books.id, id))

@@ -184,8 +184,16 @@ export async function updateBook(
   return updated;
 }
 
-export async function deleteBook(id: string): Promise<{ success: true }> {
-  await getBookById(id);
+export async function deleteBook(id: string): Promise<void> {
+  const [book] = await db
+    .select({ id: books.id })
+    .from(books)
+    .where(eq(books.id, id))
+    .limit(1);
+
+  if (!book) {
+    throw new NotFoundError(`Book with ID '${id}' not found`);
+  }
 
   const [activeBorrowing] = await db
     .select({ id: borrowings.id })
@@ -205,5 +213,4 @@ export async function deleteBook(id: string): Promise<{ success: true }> {
   }
 
   await db.delete(books).where(eq(books.id, id));
-  return { success: true };
 }

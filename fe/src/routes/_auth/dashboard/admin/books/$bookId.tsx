@@ -460,7 +460,7 @@ function RouteComponent() {
 
   if (isBookPending && !book) {
     return (
-      <div className="flex flex-col gap-6 p-8">
+      <div className="flex flex-col gap-6 p-4 sm:p-6 md:p-8">
         <Skeleton className="h-4 w-36" />
         <Skeleton className="h-56 w-full rounded-xl" />
         <Skeleton className="h-6 w-48" />
@@ -472,7 +472,7 @@ function RouteComponent() {
 
   if (!book) {
     return (
-      <div className="flex flex-col gap-4 p-8">
+      <div className="flex flex-col gap-4 p-4 sm:p-6 md:p-8">
         <Link
           to={adminBooksRoute.to}
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
@@ -485,30 +485,30 @@ function RouteComponent() {
   }
 
   return (
-    <div className="flex flex-col gap-8 p-8">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+    <div className="flex flex-col gap-6 sm:gap-8 p-4 sm:p-6 md:p-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm">
           <Link
             to={adminBooksRoute.to}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-4" /> Back to Books Inventory
           </Link>
           <span className="text-muted-foreground/40">•</span>
           <Link
             to={adminBorrowingsRoute.to}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
           >
             Borrowings Overview
           </Link>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-start sm:self-auto">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setIsEditOpen(true)}
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1.5 text-xs sm:text-sm"
           >
             <Pencil className="size-3.5" />
             <span>Edit Book</span>
@@ -517,7 +517,7 @@ function RouteComponent() {
             variant="outline"
             size="sm"
             onClick={() => setIsDeleteOpen(true)}
-            className="flex items-center gap-1.5 text-destructive hover:bg-destructive/10"
+            className="flex items-center gap-1.5 text-xs sm:text-sm text-destructive hover:bg-destructive/10"
           >
             <Trash2 className="size-3.5" />
             <span>Delete</span>
@@ -538,8 +538,8 @@ function RouteComponent() {
 
       {/* Book Information Card */}
       <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-col gap-6 sm:flex-row">
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
             <BookCover
               title={book.title}
               author={book.author}
@@ -549,10 +549,10 @@ function RouteComponent() {
               className="h-48 w-32 shrink-0 rounded-md shadow-md"
             />
 
-            <div className="flex flex-1 flex-col justify-between space-y-4">
+            <div className="flex w-full flex-1 flex-col justify-between space-y-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-2xl font-bold tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight break-words">
                     {book.title}
                   </h2>
                   <Badge
@@ -564,7 +564,7 @@ function RouteComponent() {
                   </Badge>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Building2 className="size-3.5" />
                     {book.publisher}
@@ -584,7 +584,7 @@ function RouteComponent() {
                 {book.description}
               </p>
 
-              <div className="flex items-center gap-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-3 sm:border-0 sm:pt-0 text-sm">
                 <div className="flex items-center gap-1.5">
                   <span className="text-muted-foreground">
                     Available copies:
@@ -596,7 +596,7 @@ function RouteComponent() {
                     / {book.totalCopies}
                   </span>
                 </div>
-                <div className="text-xs text-muted-foreground/60">
+                <div className="text-xs text-muted-foreground/60 break-all">
                   (Book ID: {book.id})
                 </div>
               </div>

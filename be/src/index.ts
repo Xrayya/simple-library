@@ -13,6 +13,7 @@ import { verifyPassword } from './lib/password';
 import { authRoute } from './routes/auth';
 import { bookRoutes } from './routes/books';
 import { borrowingRoutes } from './routes/borrowings';
+import { statsRoutes } from './routes/stats';
 import { userRoutes } from './routes/users';
 import { InvalidRequestError } from './exceptions/validation';
 import { HTTPException } from 'hono/http-exception';
@@ -175,6 +176,7 @@ const routes = app
   .route("/books", bookRoutes)
   .route("/borrowings", borrowingRoutes)
   .route("/users", userRoutes)
+  .route("/stats", statsRoutes)
   .get('/', (c) => {
     return c.text('Hello Hono!')
   });

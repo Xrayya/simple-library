@@ -19,18 +19,6 @@
       }
     },
     {
-      "source": "/assets/(.*)",
-      "destination": {
-        "service": "fe"
-      }
-    },
-    {
-      "source": "/(.*\\.[a-zA-Z0-9]+)",
-      "destination": {
-        "service": "fe"
-      }
-    },
-    {
       "source": "/(.*)",
       "destination": {
         "service": "fe",

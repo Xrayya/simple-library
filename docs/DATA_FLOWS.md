@@ -184,7 +184,7 @@ sequenceDiagram
     User->>Input: Types "Clean Code"
     Input-->>User: Immediate visual update in input field
     Input->>Deferred: Update deferred search string
-    Note over Deferred: React prioritizes keystrokes; defers query fetch
+    Note over Deferred: React prioritizes keystrokes, deferring query fetch
     Deferred->>Query: Parameter change { searchString: "Clean Code", pageIndex: 0 }
     
     Query->>Server: GET /books?searchString=Clean+Code&pageIndex=0&pageSize=10

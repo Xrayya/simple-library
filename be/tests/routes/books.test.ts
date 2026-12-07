@@ -24,7 +24,7 @@ describe("Books Routes Integration", () => {
       const book = await createTestBook({ title: "Route Test Book" });
       createdBookIds.push(book.id);
 
-      const res = await app.request(`/books?title=${encodeURIComponent("Route Test Book")}`);
+      const res = await app.request(`/api/books?title=${encodeURIComponent("Route Test Book")}`);
       expect(res.status).toBe(200);
 
       const data = (await res.json()) as { books: any[]; totalBookCount: number };
@@ -34,14 +34,14 @@ describe("Books Routes Integration", () => {
     });
 
     it("should reject invalid query params with 400", async () => {
-      const res = await app.request("/books?pageIndex=-5");
+      const res = await app.request("/api/books?pageIndex=-5");
       expect(res.status).toBe(400);
     });
   });
 
   describe("POST /books", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request("/books", {
+      const res = await app.request("/api/books", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: "No Auth Book" }),
@@ -50,7 +50,7 @@ describe("Books Routes Integration", () => {
     });
 
     it("should reject non-admin user (role 0) with 403 Forbidden", async () => {
-      const res = await app.request("/books", {
+      const res = await app.request("/api/books", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -72,7 +72,7 @@ describe("Books Routes Integration", () => {
         totalCopies: 4,
       };
 
-      const res = await app.request("/books", {
+      const res = await app.request("/api/books", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -95,7 +95,7 @@ describe("Books Routes Integration", () => {
         title: "Missing fields book",
       };
 
-      const res = await app.request("/books", {
+      const res = await app.request("/api/books", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -115,20 +115,20 @@ describe("Books Routes Integration", () => {
       const book = await createTestBook();
       createdBookIds.push(book.id);
 
-      const res = await app.request(`/books/${book.id}`);
+      const res = await app.request(`/api/books/${book.id}`);
       expect(res.status).toBe(200);
       const data = (await res.json()) as any;
       expect(data.id).toBe(book.id);
     });
 
     it("should return 400 for malformed UUID", async () => {
-      const res = await app.request("/books/not-a-valid-uuid");
+      const res = await app.request("/api/books/not-a-valid-uuid");
       expect(res.status).toBe(400);
     });
 
     it("should return 404 for non-existent UUID", async () => {
       const randomUuid = crypto.randomUUID();
-      const res = await app.request(`/books/${randomUuid}`);
+      const res = await app.request(`/api/books/${randomUuid}`);
       expect(res.status).toBe(404);
     });
   });
@@ -138,7 +138,7 @@ describe("Books Routes Integration", () => {
       const book = await createTestBook();
       createdBookIds.push(book.id);
 
-      const res = await app.request(`/books/${book.id}`, {
+      const res = await app.request(`/api/books/${book.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -153,7 +153,7 @@ describe("Books Routes Integration", () => {
       const book = await createTestBook({ title: "Pre-update Title" });
       createdBookIds.push(book.id);
 
-      const res = await app.request(`/books/${book.id}`, {
+      const res = await app.request(`/api/books/${book.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -173,7 +173,7 @@ describe("Books Routes Integration", () => {
       const book = await createTestBook();
       createdBookIds.push(book.id);
 
-      const res = await app.request(`/books/${book.id}`, {
+      const res = await app.request(`/api/books/${book.id}`, {
         method: "DELETE",
         headers: { cookie: userCookie },
       });
@@ -183,7 +183,7 @@ describe("Books Routes Integration", () => {
     it("should delete book and return 200 when admin", async () => {
       const book = await createTestBook();
 
-      const res = await app.request(`/books/${book.id}`, {
+      const res = await app.request(`/api/books/${book.id}`, {
         method: "DELETE",
         headers: { cookie: adminCookie },
       });

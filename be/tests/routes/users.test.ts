@@ -35,19 +35,19 @@ describe("Users Routes Integration", () => {
 
   describe("GET /users/:userId", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request(`/users/${testUser.id}`);
+      const res = await app.request(`/api/users/${testUser.id}`);
       expect(res.status).toBe(401);
     });
 
     it("should reject standard user with 403 Forbidden", async () => {
-      const res = await app.request(`/users/${testUser.id}`, {
+      const res = await app.request(`/api/users/${testUser.id}`, {
         headers: { cookie: userCookie },
       });
       expect(res.status).toBe(403);
     });
 
     it("should return user details for admin", async () => {
-      const res = await app.request(`/users/${testUser.id}`, {
+      const res = await app.request(`/api/users/${testUser.id}`, {
         headers: { cookie: adminCookie },
       });
       expect(res.status).toBe(200);
@@ -59,14 +59,14 @@ describe("Users Routes Integration", () => {
 
   describe("DELETE /users/:userId", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request(`/users/${testUser.id}`, {
+      const res = await app.request(`/api/users/${testUser.id}`, {
         method: "DELETE",
       });
       expect(res.status).toBe(401);
     });
 
     it("should reject standard user with 403 Forbidden", async () => {
-      const res = await app.request(`/users/${testUser.id}`, {
+      const res = await app.request(`/api/users/${testUser.id}`, {
         method: "DELETE",
         headers: { cookie: userCookie },
       });
@@ -78,7 +78,7 @@ describe("Users Routes Integration", () => {
       createdBookIds.push(book.id);
 
       // Borrow a book
-      const borrowRes = await app.request("/borrowings", {
+      const borrowRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -94,7 +94,7 @@ describe("Users Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // Attempt to delete user
-      const deleteRes = await app.request(`/users/${testUser.id}`, {
+      const deleteRes = await app.request(`/api/users/${testUser.id}`, {
         method: "DELETE",
         headers: { cookie: adminCookie },
       });
@@ -105,14 +105,14 @@ describe("Users Routes Integration", () => {
       const targetUser = await createTestUser();
       // do not add to createdUserIds since it will be deleted
 
-      const deleteRes = await app.request(`/users/${targetUser.id}`, {
+      const deleteRes = await app.request(`/api/users/${targetUser.id}`, {
         method: "DELETE",
         headers: { cookie: adminCookie },
       });
       expect(deleteRes.status).toBe(200);
 
       // Verify user is gone
-      const getRes = await app.request(`/users/${targetUser.id}`, {
+      const getRes = await app.request(`/api/users/${targetUser.id}`, {
         headers: { cookie: adminCookie },
       });
       expect(getRes.status).toBe(404);
@@ -121,19 +121,19 @@ describe("Users Routes Integration", () => {
 
   describe("GET /users", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request("/users");
+      const res = await app.request("/api/users");
       expect(res.status).toBe(401);
     });
 
     it("should reject standard user with 403 Forbidden", async () => {
-      const res = await app.request("/users", {
+      const res = await app.request("/api/users", {
         headers: { cookie: userCookie },
       });
       expect(res.status).toBe(403);
     });
 
     it("should return paginated list of users for admin", async () => {
-      const res = await app.request("/users?pageIndex=0&pageSize=100", {
+      const res = await app.request("/api/users?pageIndex=0&pageSize=100", {
         headers: { cookie: adminCookie },
       });
       expect(res.status).toBe(200);
@@ -152,7 +152,7 @@ describe("Users Routes Integration", () => {
       const book = await createTestBook();
       createdBookIds.push(book.id);
 
-      const borrowRes = await app.request("/borrowings", {
+      const borrowRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -168,7 +168,7 @@ describe("Users Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // Search by testUser email
-      const res = await app.request(`/users?searchString=${encodeURIComponent(testUser.email!)}`, {
+      const res = await app.request(`/api/users?searchString=${encodeURIComponent(testUser.email!)}`, {
         headers: { cookie: adminCookie },
       });
       expect(res.status).toBe(200);
@@ -180,7 +180,7 @@ describe("Users Routes Integration", () => {
     });
 
     it("should filter users by role", async () => {
-      const res = await app.request("/users?role=1", {
+      const res = await app.request("/api/users?role=1", {
         headers: { cookie: adminCookie },
       });
       expect(res.status).toBe(200);
@@ -193,12 +193,12 @@ describe("Users Routes Integration", () => {
 
   describe("GET /users/me", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request("/users/me");
+      const res = await app.request("/api/users/me");
       expect(res.status).toBe(401);
     });
 
     it("should return authenticated user profile with active loans count", async () => {
-      const res = await app.request("/users/me", {
+      const res = await app.request("/api/users/me", {
         headers: { cookie: userCookie },
       });
       expect(res.status).toBe(200);
@@ -212,7 +212,7 @@ describe("Users Routes Integration", () => {
 
   describe("PATCH /users/me", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request("/users/me", {
+      const res = await app.request("/api/users/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: "New Name" }),
@@ -221,7 +221,7 @@ describe("Users Routes Integration", () => {
     });
 
     it("should reject invalid name with 400", async () => {
-      const res = await app.request("/users/me", {
+      const res = await app.request("/api/users/me", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -233,7 +233,7 @@ describe("Users Routes Integration", () => {
     });
 
     it("should successfully update user name and image", async () => {
-      const res = await app.request("/users/me", {
+      const res = await app.request("/api/users/me", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

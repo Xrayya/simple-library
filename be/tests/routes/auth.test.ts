@@ -17,7 +17,7 @@ describe("Auth Routes Integration", () => {
       const email = `patron_${Date.now()}@example.com`;
       const username = `patron_${Date.now()}`;
 
-      const res = await app.request("/auth/register", {
+      const res = await app.request("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -41,7 +41,7 @@ describe("Auth Routes Integration", () => {
       const email = `admin_${Date.now()}@example.com`;
       const username = `admin_${Date.now()}`;
 
-      const res = await app.request("/auth/register", {
+      const res = await app.request("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -67,7 +67,7 @@ describe("Auth Routes Integration", () => {
       const username1 = `dup1_${Date.now()}`;
       const username2 = `dup2_${Date.now()}`;
 
-      const firstRes = await app.request("/auth/register", {
+      const firstRes = await app.request("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -80,7 +80,7 @@ describe("Auth Routes Integration", () => {
       const firstData = (await firstRes.json()) as { user: { id: string } };
       createdUserIds.push(firstData.user.id);
 
-      const secondRes = await app.request("/auth/register", {
+      const secondRes = await app.request("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

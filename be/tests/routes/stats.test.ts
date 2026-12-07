@@ -37,12 +37,12 @@ describe("Stats Routes Integration", () => {
 
   describe("GET /stats/patron", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request("/stats/patron");
+      const res = await app.request("/api/stats/patron");
       expect(res.status).toBe(401);
     });
 
     it("should return empty stats for patron with no borrowings", async () => {
-      const res = await app.request("/stats/patron", {
+      const res = await app.request("/api/stats/patron", {
         headers: { cookie: userCookie },
       });
       expect(res.status).toBe(200);
@@ -85,7 +85,7 @@ describe("Stats Routes Integration", () => {
         .returning();
       createdBorrowingIds.push(borrowing2.id);
 
-      const res = await app.request("/stats/patron", {
+      const res = await app.request("/api/stats/patron", {
         headers: { cookie: userCookie },
       });
       expect(res.status).toBe(200);
@@ -104,12 +104,12 @@ describe("Stats Routes Integration", () => {
 
   describe("GET /stats/admin", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request("/stats/admin");
+      const res = await app.request("/api/stats/admin");
       expect(res.status).toBe(401);
     });
 
     it("should reject non-admin patron with 403", async () => {
-      const res = await app.request("/stats/admin", {
+      const res = await app.request("/api/stats/admin", {
         headers: { cookie: userCookie },
       });
       expect(res.status).toBe(403);
@@ -123,7 +123,7 @@ describe("Stats Routes Integration", () => {
       });
       createdBookIds.push(book.id);
 
-      const res = await app.request("/stats/admin", {
+      const res = await app.request("/api/stats/admin", {
         headers: { cookie: adminCookie },
       });
       expect(res.status).toBe(200);

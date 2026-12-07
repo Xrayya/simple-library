@@ -38,7 +38,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const res = await app.request("/borrowings", {
+      const res = await app.request("/api/borrowings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -54,7 +54,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const res = await app.request("/borrowings", {
+      const res = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -79,7 +79,7 @@ describe("Borrowings Routes Integration", () => {
       const otherUser = await createTestUser();
       createdUserIds.push(otherUser.id);
 
-      const res = await app.request("/borrowings", {
+      const res = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -98,7 +98,7 @@ describe("Borrowings Routes Integration", () => {
     });
 
     it("should return 400 for malformed UUID in body", async () => {
-      const res = await app.request("/borrowings", {
+      const res = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -114,7 +114,7 @@ describe("Borrowings Routes Integration", () => {
     });
 
     it("should return 404 when book does not exist", async () => {
-      const res = await app.request("/borrowings", {
+      const res = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -133,7 +133,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 1, availableCopies: 0 });
       createdBookIds.push(book.id);
 
-      const res = await app.request("/borrowings", {
+      const res = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -153,7 +153,7 @@ describe("Borrowings Routes Integration", () => {
       createdBookIds.push(book.id);
 
       // First request
-      const firstRes = await app.request("/borrowings", {
+      const firstRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -169,7 +169,7 @@ describe("Borrowings Routes Integration", () => {
       createdBorrowingIds.push(firstData.id);
 
       // Second request (duplicate)
-      const secondRes = await app.request("/borrowings", {
+      const secondRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -186,19 +186,19 @@ describe("Borrowings Routes Integration", () => {
 
   describe("GET /borrowings (Admin view)", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request("/borrowings");
+      const res = await app.request("/api/borrowings");
       expect(res.status).toBe(401);
     });
 
     it("should reject non-admin request with 403 Forbidden", async () => {
-      const res = await app.request("/borrowings", {
+      const res = await app.request("/api/borrowings", {
         headers: { cookie: userCookie },
       });
       expect(res.status).toBe(403);
     });
 
     it("should return 200 and borrowings list for admin", async () => {
-      const res = await app.request("/borrowings", {
+      const res = await app.request("/api/borrowings", {
         headers: { cookie: adminCookie },
       });
       expect(res.status).toBe(200);
@@ -210,7 +210,7 @@ describe("Borrowings Routes Integration", () => {
 
   describe("PATCH /borrowings/:borrowingId/status", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request(`/borrowings/${crypto.randomUUID()}/status`, {
+      const res = await app.request(`/api/borrowings/${crypto.randomUUID()}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: 1 }),
@@ -219,7 +219,7 @@ describe("Borrowings Routes Integration", () => {
     });
 
     it("should reject non-admin request with 403 Forbidden", async () => {
-      const res = await app.request(`/borrowings/${crypto.randomUUID()}/status`, {
+      const res = await app.request(`/api/borrowings/${crypto.randomUUID()}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -234,7 +234,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook();
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -248,7 +248,7 @@ describe("Borrowings Routes Integration", () => {
       const borrowing = (await createRes.json()) as any;
       createdBorrowingIds.push(borrowing.id);
 
-      const patchRes = await app.request(`/borrowings/${borrowing.id}/status`, {
+      const patchRes = await app.request(`/api/borrowings/${borrowing.id}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -265,7 +265,7 @@ describe("Borrowings Routes Integration", () => {
     });
 
     it("should return 400 for out-of-range status value", async () => {
-      const res = await app.request(`/borrowings/${crypto.randomUUID()}/status`, {
+      const res = await app.request(`/api/borrowings/${crypto.randomUUID()}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -278,7 +278,7 @@ describe("Borrowings Routes Integration", () => {
     });
 
     it("should return 404 for non-existent borrowingId", async () => {
-      const res = await app.request(`/borrowings/${crypto.randomUUID()}/status`, {
+      const res = await app.request(`/api/borrowings/${crypto.randomUUID()}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -293,10 +293,10 @@ describe("Borrowings Routes Integration", () => {
 
   describe("GET /borrowings/active/:userId and /borrowings/my/:userId", () => {
     it("should reject unauthenticated requests with 401", async () => {
-      const activeRes = await app.request(`/borrowings/active/${testUser.id}`);
+      const activeRes = await app.request(`/api/borrowings/active/${testUser.id}`);
       expect(activeRes.status).toBe(401);
 
-      const myRes = await app.request(`/borrowings/my/${testUser.id}`);
+      const myRes = await app.request(`/api/borrowings/my/${testUser.id}`);
       expect(myRes.status).toBe(401);
     });
 
@@ -304,12 +304,12 @@ describe("Borrowings Routes Integration", () => {
       const otherUser = await createTestUser();
       createdUserIds.push(otherUser.id);
 
-      const activeRes = await app.request(`/borrowings/active/${otherUser.id}`, {
+      const activeRes = await app.request(`/api/borrowings/active/${otherUser.id}`, {
         headers: { cookie: userCookie }, // userCookie belongs to testUser
       });
       expect(activeRes.status).toBe(403);
 
-      const myRes = await app.request(`/borrowings/my/${otherUser.id}`, {
+      const myRes = await app.request(`/api/borrowings/my/${otherUser.id}`, {
         headers: { cookie: userCookie },
       });
       expect(myRes.status).toBe(403);
@@ -319,7 +319,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook();
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -333,14 +333,14 @@ describe("Borrowings Routes Integration", () => {
       const borrowing = (await createRes.json()) as any;
       createdBorrowingIds.push(borrowing.id);
 
-      const activeRes = await app.request(`/borrowings/active/${testUser.id}`, {
+      const activeRes = await app.request(`/api/borrowings/active/${testUser.id}`, {
         headers: { cookie: userCookie },
       });
       expect(activeRes.status).toBe(200);
       const activeList = (await activeRes.json()) as any[];
       expect(activeList.some((b) => b.id === borrowing.id)).toBe(true);
 
-      const myRes = await app.request(`/borrowings/my/${testUser.id}`, {
+      const myRes = await app.request(`/api/borrowings/my/${testUser.id}`, {
         headers: { cookie: userCookie },
       });
       expect(myRes.status).toBe(200);
@@ -349,12 +349,12 @@ describe("Borrowings Routes Integration", () => {
     });
 
     it("should allow admin to view any user's active loans and history", async () => {
-      const activeRes = await app.request(`/borrowings/active/${testUser.id}`, {
+      const activeRes = await app.request(`/api/borrowings/active/${testUser.id}`, {
         headers: { cookie: adminCookie },
       });
       expect(activeRes.status).toBe(200);
 
-      const myRes = await app.request(`/borrowings/my/${testUser.id}`, {
+      const myRes = await app.request(`/api/borrowings/my/${testUser.id}`, {
         headers: { cookie: adminCookie },
       });
       expect(myRes.status).toBe(200);
@@ -363,7 +363,7 @@ describe("Borrowings Routes Integration", () => {
 
   describe("POST /borrowings/:borrowingId/cancel", () => {
     it("should reject unauthenticated request with 401", async () => {
-      const res = await app.request(`/borrowings/550e8400-e29b-41d4-a716-446655440000/cancel`, {
+      const res = await app.request(`/api/borrowings/550e8400-e29b-41d4-a716-446655440000/cancel`, {
         method: "POST",
       });
       expect(res.status).toBe(401);
@@ -374,7 +374,7 @@ describe("Borrowings Routes Integration", () => {
       createdBookIds.push(book.id);
 
       // Create borrowing (status = 0, availableCopies becomes 1)
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -390,7 +390,7 @@ describe("Borrowings Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // Patron cancels their request
-      const cancelRes = await app.request(`/borrowings/${borrowing.id}/cancel`, {
+      const cancelRes = await app.request(`/api/borrowings/${borrowing.id}/cancel`, {
         method: "POST",
         headers: { cookie: userCookie },
       });
@@ -399,7 +399,7 @@ describe("Borrowings Routes Integration", () => {
       expect(cancelled.status).toBe(5); // Rejected / Cancelled
 
       // Check book inventory restored to 2
-      const bookRes = await app.request(`/books/${book.id}`);
+      const bookRes = await app.request(`/api/books/${book.id}`);
       const bookData = (await bookRes.json()) as any;
       expect(bookData.availableCopies).toBe(2);
     });
@@ -412,7 +412,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -427,7 +427,7 @@ describe("Borrowings Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // otherUser tries to cancel testUser's borrowing
-      const cancelRes = await app.request(`/borrowings/${borrowing.id}/cancel`, {
+      const cancelRes = await app.request(`/api/borrowings/${borrowing.id}/cancel`, {
         method: "POST",
         headers: { cookie: otherCookie },
       });
@@ -438,7 +438,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -453,7 +453,7 @@ describe("Borrowings Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // Transition to Borrowed (2)
-      await app.request(`/borrowings/${borrowing.id}/status`, {
+      await app.request(`/api/borrowings/${borrowing.id}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -463,7 +463,7 @@ describe("Borrowings Routes Integration", () => {
       });
 
       // Attempt to cancel an active borrowed loan
-      const cancelRes = await app.request(`/borrowings/${borrowing.id}/cancel`, {
+      const cancelRes = await app.request(`/api/borrowings/${borrowing.id}/cancel`, {
         method: "POST",
         headers: { cookie: userCookie },
       });
@@ -474,7 +474,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -489,7 +489,7 @@ describe("Borrowings Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // Admin cancels
-      const cancelRes = await app.request(`/borrowings/${borrowing.id}/cancel`, {
+      const cancelRes = await app.request(`/api/borrowings/${borrowing.id}/cancel`, {
         method: "POST",
         headers: { cookie: adminCookie },
       });
@@ -501,7 +501,7 @@ describe("Borrowings Routes Integration", () => {
 
   describe("POST /borrowings/:borrowingId/renew", () => {
     it("should reject unauthenticated renewal with 401", async () => {
-      const res = await app.request(`/borrowings/550e8400-e29b-41d4-a716-446655440000/renew`, {
+      const res = await app.request(`/api/borrowings/550e8400-e29b-41d4-a716-446655440000/renew`, {
         method: "POST",
       });
       expect(res.status).toBe(401);
@@ -512,7 +512,7 @@ describe("Borrowings Routes Integration", () => {
       createdBookIds.push(book.id);
 
       // Create borrowing
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -527,7 +527,7 @@ describe("Borrowings Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // Transition to Borrowed (2)
-      const borrowRes = await app.request(`/borrowings/${borrowing.id}/status`, {
+      const borrowRes = await app.request(`/api/borrowings/${borrowing.id}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -539,7 +539,7 @@ describe("Borrowings Routes Integration", () => {
       const initialDueDate = new Date(activeBorrowing.dueDate).getTime();
 
       // Patron renews the loan
-      const renewRes = await app.request(`/borrowings/${borrowing.id}/renew`, {
+      const renewRes = await app.request(`/api/borrowings/${borrowing.id}/renew`, {
         method: "POST",
         headers: { cookie: userCookie },
       });
@@ -560,7 +560,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -574,7 +574,7 @@ describe("Borrowings Routes Integration", () => {
       const borrowing = (await createRes.json()) as any;
       createdBorrowingIds.push(borrowing.id);
 
-      await app.request(`/borrowings/${borrowing.id}/status`, {
+      await app.request(`/api/borrowings/${borrowing.id}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -584,7 +584,7 @@ describe("Borrowings Routes Integration", () => {
       });
 
       // otherUser tries to renew testUser's loan
-      const renewRes = await app.request(`/borrowings/${borrowing.id}/renew`, {
+      const renewRes = await app.request(`/api/borrowings/${borrowing.id}/renew`, {
         method: "POST",
         headers: { cookie: otherCookie },
       });
@@ -595,7 +595,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -609,7 +609,7 @@ describe("Borrowings Routes Integration", () => {
       const borrowing = (await createRes.json()) as any;
       createdBorrowingIds.push(borrowing.id);
 
-      await app.request(`/borrowings/${borrowing.id}/status`, {
+      await app.request(`/api/borrowings/${borrowing.id}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -619,14 +619,14 @@ describe("Borrowings Routes Integration", () => {
       });
 
       // First renewal succeeds
-      const firstRenew = await app.request(`/borrowings/${borrowing.id}/renew`, {
+      const firstRenew = await app.request(`/api/borrowings/${borrowing.id}/renew`, {
         method: "POST",
         headers: { cookie: userCookie },
       });
       expect(firstRenew.status).toBe(200);
 
       // Second renewal must fail with 409
-      const secondRenew = await app.request(`/borrowings/${borrowing.id}/renew`, {
+      const secondRenew = await app.request(`/api/borrowings/${borrowing.id}/renew`, {
         method: "POST",
         headers: { cookie: userCookie },
       });
@@ -637,7 +637,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -652,7 +652,7 @@ describe("Borrowings Routes Integration", () => {
       createdBorrowingIds.push(borrowing.id);
 
       // Attempt to renew a Requested (0) record
-      const renewRes = await app.request(`/borrowings/${borrowing.id}/renew`, {
+      const renewRes = await app.request(`/api/borrowings/${borrowing.id}/renew`, {
         method: "POST",
         headers: { cookie: userCookie },
       });
@@ -663,7 +663,7 @@ describe("Borrowings Routes Integration", () => {
       const book = await createTestBook({ totalCopies: 2, availableCopies: 2 });
       createdBookIds.push(book.id);
 
-      const createRes = await app.request("/borrowings", {
+      const createRes = await app.request("/api/borrowings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -677,7 +677,7 @@ describe("Borrowings Routes Integration", () => {
       const borrowing = (await createRes.json()) as any;
       createdBorrowingIds.push(borrowing.id);
 
-      await app.request(`/borrowings/${borrowing.id}/status`, {
+      await app.request(`/api/borrowings/${borrowing.id}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -687,7 +687,7 @@ describe("Borrowings Routes Integration", () => {
       });
 
       // Admin renews
-      const renewRes = await app.request(`/borrowings/${borrowing.id}/renew`, {
+      const renewRes = await app.request(`/api/borrowings/${borrowing.id}/renew`, {
         method: "POST",
         headers: { cookie: adminCookie },
       });

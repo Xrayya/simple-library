@@ -2,9 +2,10 @@ import { signIn, useSession } from "@hono/auth-js/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, LoaderCircle } from "lucide-react";
+import { BookOpen, LoaderCircle, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { ThemeToggle } from "#/components/theme-toggle.tsx";
 import {
@@ -204,6 +205,10 @@ function RouteComponent() {
                             </svg>
                             Register with Google
                           </Button>
+                          <FieldDescription className="text-center text-[11px] text-muted-foreground mt-1">
+                            Google sign-in registers as a Patron. For Admin
+                            features, use credentials below.
+                          </FieldDescription>
                         </Field>
                         <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
                           Or Register with credentials
@@ -408,21 +413,41 @@ function RouteComponent() {
 
                         <form.Field name="isAdmin">
                           {(field) => (
-                            <div className="flex items-center space-x-2 pt-1 pb-1">
-                              <Checkbox
-                                id="is-admin-checkbox"
-                                checked={field.state.value}
-                                onCheckedChange={(checked) =>
-                                  field.handleChange(Boolean(checked))
-                                }
-                                disabled={isSubmitting || register.isPending}
-                              />
-                              <FieldLabel
-                                htmlFor="is-admin-checkbox"
-                                className="cursor-pointer text-sm font-normal text-muted-foreground select-none"
-                              >
-                                Register as Librarian / Administrator
-                              </FieldLabel>
+                            <div className="rounded-lg border border-primary/20 bg-primary/5 p-3.5 transition-colors">
+                              <div className="flex items-start space-x-3">
+                                <Checkbox
+                                  id="is-admin-checkbox"
+                                  checked={field.state.value}
+                                  onCheckedChange={(checked) =>
+                                    field.handleChange(Boolean(checked))
+                                  }
+                                  disabled={isSubmitting || register.isPending}
+                                  className="mt-0.5"
+                                />
+                                <div className="space-y-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <FieldLabel
+                                      htmlFor="is-admin-checkbox"
+                                      className="cursor-pointer font-medium text-sm text-foreground select-none"
+                                    >
+                                      Register as Librarian / Administrator
+                                    </FieldLabel>
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-[10px] h-4 px-1.5 font-normal text-primary"
+                                    >
+                                      <Sparkles className="size-2.5 mr-0.5" />
+                                      Portfolio Demo
+                                    </Badge>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Recommended for reviewers! (email/password
+                                    registration only). Unlocks book inventory
+                                    controls, circulation desk approvals, return
+                                    processing, and circulation analytics.
+                                  </p>
+                                </div>
+                              </div>
                             </div>
                           )}
                         </form.Field>

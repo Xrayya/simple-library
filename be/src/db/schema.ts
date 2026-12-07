@@ -10,8 +10,15 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "@auth/core/adapters";
+import { env } from "../env";
 
-export const users = pgTable("user", {
+const USER_TABLE_NAME = `${env.DATABASE_TABLE_PREFIX}-users`;
+const ACCOUNT_TABLE_NAME = `${env.DATABASE_TABLE_PREFIX}-accounts`;
+const AUTHENTICATOR_TABLE_NAME = `${env.DATABASE_TABLE_PREFIX}-authenticators`;
+const BOOK_TABLE_NAME = `${env.DATABASE_TABLE_PREFIX}-books`;
+const BORROWING_TABLE_NAME = `${env.DATABASE_TABLE_PREFIX}-borrowings`;
+
+export const users = pgTable(USER_TABLE_NAME, {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name"),
   email: text("email").unique(),
@@ -22,7 +29,7 @@ export const users = pgTable("user", {
 });
 
 export const accounts = pgTable(
-  "account",
+  ACCOUNT_TABLE_NAME,
   {
     userId: uuid("userId")
       .notNull()
@@ -48,7 +55,7 @@ export const accounts = pgTable(
 );
 
 export const authenticators = pgTable(
-  "authenticator",
+  AUTHENTICATOR_TABLE_NAME,
   {
     credentialID: text("credentialID").notNull().unique(),
     userId: uuid("userId")
@@ -70,7 +77,7 @@ export const authenticators = pgTable(
   ],
 );
 
-export const books = pgTable("book", {
+export const books = pgTable(BOOK_TABLE_NAME, {
   id: uuid("id").defaultRandom().primaryKey(),
   title: text("title").notNull(),
   publisher: text("publisher").notNull(),
@@ -89,7 +96,7 @@ export type BookEntity = typeof books.$inferSelect;
 export type NewBookEntity = typeof books.$inferInsert;
 
 export const borrowings = pgTable(
-  "borrowing",
+  BORROWING_TABLE_NAME,
   {
     id: uuid("id").defaultRandom().primaryKey(),
     userId: uuid("userId")

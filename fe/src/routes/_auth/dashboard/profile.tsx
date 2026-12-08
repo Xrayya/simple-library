@@ -72,7 +72,7 @@ function ProfilePage() {
 }
 
 interface ProfileContentProps {
-  profile: UserProfile
+  profile: UserProfile;
   queryClient: ReturnType<typeof useQueryClient>;
 }
 

@@ -34,8 +34,8 @@ import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as loginRoute } from "#/routes/login.tsx";
 
 const searchSchema = z.object({
-  role: z.string().optional()
-})
+  role: z.string().optional(),
+});
 
 export const Route = createFileRoute("/register")({
   validateSearch: searchSchema,
@@ -278,8 +278,11 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as unknown as { message?: string })
-                                              ?.message ?? String(err)),
+                                          : ((
+                                              err as unknown as {
+                                                message?: string;
+                                              }
+                                            )?.message ?? String(err)),
                                       )
                                       .join(", ")}
                                   </FieldError>
@@ -326,8 +329,11 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as unknown as { message?: string })
-                                              ?.message ?? String(err)),
+                                          : ((
+                                              err as unknown as {
+                                                message?: string;
+                                              }
+                                            )?.message ?? String(err)),
                                       )
                                       .join(", ")}
                                   </FieldError>
@@ -372,8 +378,11 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as unknown as { message?: string })
-                                              ?.message ?? String(err)),
+                                          : ((
+                                              err as unknown as {
+                                                message?: string;
+                                              }
+                                            )?.message ?? String(err)),
                                       )
                                       .join(", ")}
                                   </FieldError>
@@ -423,8 +432,11 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as unknown as { message?: string })
-                                              ?.message ?? String(err)),
+                                          : ((
+                                              err as unknown as {
+                                                message?: string;
+                                              }
+                                            )?.message ?? String(err)),
                                       )
                                       .join(", ")}
                                   </FieldError>

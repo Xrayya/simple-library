@@ -13,7 +13,7 @@ export const registerSchema = new BaseRequestSchema({
       .min(3, "Username must be at least 3 characters")
       .max(50, "Username must not exceed 50 characters")
       .trim(),
-    email: z.string().email("Invalid email address").trim().toLowerCase(),
+    email: z.email("Invalid email address").trim().toLowerCase(),
     password: z.string().min(6, "Password must be at least 6 characters"),
     role: z.number().int().min(0).max(1).default(0).optional(),
   }),

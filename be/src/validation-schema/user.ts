@@ -7,7 +7,7 @@ export const getUserByIdSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    userId: z.string().uuid("Invalid user ID format"),
+    userId: z.uuid("Invalid user ID format"),
   }),
   querySchema: z.object({}),
 });
@@ -43,8 +43,6 @@ export const updateProfileSchema = new BaseRequestSchema({
       .max(100, "Name must not exceed 100 characters")
       .optional(),
     image: z
-      .string()
-      .trim()
       .url("Must be a valid URL")
       .or(z.literal(""))
       .optional(),

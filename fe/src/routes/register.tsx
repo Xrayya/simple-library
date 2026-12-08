@@ -48,7 +48,7 @@ const registerSchema = z
       .string()
       .min(3, "Username must be at least 3 characters")
       .max(50, "Username must not exceed 50 characters"),
-    email: z.string().email("Invalid email address"),
+    email: z.email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
     confirmPassword: z.string().min(1, "Please confirm your password"),
     isAdmin: z.boolean().default(false),

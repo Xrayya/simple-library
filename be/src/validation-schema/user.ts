@@ -23,13 +23,12 @@ export const getUsersSchema = new BaseRequestSchema({
   querySchema: z.object({
     searchString: z.string().optional(),
     role: z.coerce.number().int().min(0).max(1).optional(),
-    pageIndex: z.coerce.number().int().min(0).default(0),
-    pageSize: z.coerce.number().int().min(1).max(100).default(10),
+    pageIndex: z.coerce.number().int().min(0).default(0).optional(),
+    pageSize: z.coerce.number().int().min(1).max(1000).default(1).optional(),
     sortBy: z.enum(["name", "email", "role"]).default("name"),
     sortDesc: z
       .string()
-      .optional()
-      .transform((val) => val === "true"),
+      .transform((val) => val === "true").optional(),
   }),
 });
 

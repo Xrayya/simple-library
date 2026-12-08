@@ -34,12 +34,12 @@ export const createBookSchema = new BaseRequestSchema({
   jsonSchema: z.object({
     title: z.string().min(1, "Title is required"),
     publisher: z.string().min(1, "Publisher is required"),
-    year: z.coerce.number().int().min(1000).max(2100),
-    edition: z.coerce.number().int().min(1).default(1),
+    year: z.number().int().min(1000).max(2100),
+    edition: z.number().int().min(1).default(1).optional(),
     description: z.string().min(1, "Description is required"),
     categoryName: z.string().min(1, "Category is required"),
-    coverUrl: z.string().url().or(z.literal("")).nullable().optional(),
-    totalCopies: z.coerce.number().int().min(1).default(1),
+    coverUrl: z.url().or(z.literal("")).nullable().optional(),
+    totalCopies: z.number().int().min(1).default(1).optional(),
   }),
   cookieSchema: z.object({}),
   formSchema: z.object({}),
@@ -54,7 +54,7 @@ export const getBookByIdSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    bookId: z.string().uuid("Invalid book ID format"),
+    bookId: z.uuid("Invalid book ID format"),
   }),
   querySchema: z.object({}),
 });
@@ -67,7 +67,7 @@ export const updateBookSchema = new BaseRequestSchema({
     edition: z.coerce.number().int().min(1).optional(),
     description: z.string().min(1).optional(),
     categoryName: z.string().min(1).optional(),
-    coverUrl: z.string().url().or(z.literal("")).nullable().optional(),
+    coverUrl: z.url().or(z.literal("")).nullable().optional(),
     totalCopies: z.coerce.number().int().min(1).optional(),
     availableCopies: z.coerce.number().int().min(0).optional(),
   }),
@@ -75,7 +75,7 @@ export const updateBookSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    bookId: z.string().uuid("Invalid book ID format"),
+    bookId: z.uuid("Invalid book ID format"),
   }),
   querySchema: z.object({}),
 });
@@ -86,7 +86,7 @@ export const deleteBookSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    bookId: z.string().uuid("Invalid book ID format"),
+    bookId: z.uuid("Invalid book ID format"),
   }),
   querySchema: z.object({}),
 });

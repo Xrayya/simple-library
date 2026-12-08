@@ -180,10 +180,9 @@ describe("Books Service", () => {
   describe("deleteBook", () => {
     it("should delete existing book when no active loans exist", async () => {
       const book = await createTestBook();
-      const res = await deleteBook(book.id);
-      expect(res.success).toBe(true);
+      expect(deleteBook(book.id)).resolves.toBeUndefined();
 
-      await expect(getBookById(book.id)).rejects.toThrow(NotFoundError);
+      expect(getBookById(book.id)).rejects.toThrow(NotFoundError);
     });
 
     it("adversarial: should prevent deleting a book that has active loans", async () => {

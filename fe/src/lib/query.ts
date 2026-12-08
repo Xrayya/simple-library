@@ -191,9 +191,8 @@ export function adminUserListOptions(filter?: UserFilter) {
           role: filter?.role,
           pageIndex: filter?.pagination?.pageIndex,
           pageSize: filter?.pagination?.pageSize,
-          sortBy:
-            (sorting?.id as "name" | "email" | "role" | undefined) ?? "name",
-          sortDesc: sorting !== undefined ? String(sorting.desc) : undefined,
+          sortBy: (sorting?.id as "name" | "email" | "role") ?? "name",
+          sortDesc: sorting !== undefined ? sorting.desc : undefined,
         },
       });
 

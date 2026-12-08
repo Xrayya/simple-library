@@ -10,8 +10,8 @@ const booleanQueryParam = z
 
 export const createBorrowingSchema = new BaseRequestSchema({
   jsonSchema: z.object({
-    bookId: z.string().uuid("Invalid book ID format"),
-    userId: z.string().uuid("Invalid user ID format"),
+    bookId: z.uuid("Invalid book ID format"),
+    userId: z.uuid("Invalid user ID format"),
   }),
   cookieSchema: z.object({}),
   formSchema: z.object({}),
@@ -46,7 +46,7 @@ export const updateBorrowingStatusSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    borrowingId: z.string().uuid("Invalid borrowing ID format"),
+    borrowingId: z.uuid("Invalid borrowing ID format"),
   }),
   querySchema: z.object({}),
 });
@@ -57,7 +57,7 @@ export const getUserActiveBorrowingsSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    userId: z.string().uuid("Invalid user ID format"),
+    userId: z.uuid("Invalid user ID format"),
   }),
   querySchema: z.object({}),
 });
@@ -68,7 +68,7 @@ export const getUserBorrowedBooksSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    userId: z.string().uuid("Invalid user ID format"),
+    userId: z.uuid("Invalid user ID format"),
   }),
   querySchema: z.object({
     searchString: z.string().optional(),
@@ -85,7 +85,7 @@ export const cancelBorrowingSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    borrowingId: z.string().uuid("Invalid borrowing ID format"),
+    borrowingId: z.uuid("Invalid borrowing ID format"),
   }),
   querySchema: z.object({}),
 });
@@ -96,7 +96,7 @@ export const renewBorrowingSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    borrowingId: z.string().uuid("Invalid borrowing ID format"),
+    borrowingId: z.uuid("Invalid borrowing ID format"),
   }),
   querySchema: z.object({}),
 });

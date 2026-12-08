@@ -33,10 +33,12 @@ import { Route as homeRoute } from "#/routes/index.tsx";
 import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as loginRoute } from "#/routes/login.tsx";
 
+const searchSchema = z.object({
+  role: z.string().optional(),
+});
+
 export const Route = createFileRoute("/register")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    role: typeof search.role === "string" ? search.role : undefined,
-  }),
+  validateSearch: searchSchema,
   component: RouteComponent,
 });
 
@@ -46,7 +48,7 @@ const registerSchema = z
       .string()
       .min(3, "Username must be at least 3 characters")
       .max(50, "Username must not exceed 50 characters"),
-    email: z.string().email("Invalid email address"),
+    email: z.email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
     confirmPassword: z.string().min(1, "Please confirm your password"),
     isAdmin: z.boolean().default(false),
@@ -276,8 +278,11 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as { message?: string })
-                                              ?.message ?? String(err)),
+                                          : ((
+                                              err as unknown as {
+                                                message?: string;
+                                              }
+                                            )?.message ?? String(err)),
                                       )
                                       .join(", ")}
                                   </FieldError>
@@ -324,8 +329,11 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as { message?: string })
-                                              ?.message ?? String(err)),
+                                          : ((
+                                              err as unknown as {
+                                                message?: string;
+                                              }
+                                            )?.message ?? String(err)),
                                       )
                                       .join(", ")}
                                   </FieldError>
@@ -370,8 +378,11 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as { message?: string })
-                                              ?.message ?? String(err)),
+                                          : ((
+                                              err as unknown as {
+                                                message?: string;
+                                              }
+                                            )?.message ?? String(err)),
                                       )
                                       .join(", ")}
                                   </FieldError>
@@ -421,8 +432,11 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as { message?: string })
-                                              ?.message ?? String(err)),
+                                          : ((
+                                              err as unknown as {
+                                                message?: string;
+                                              }
+                                            )?.message ?? String(err)),
                                       )
                                       .join(", ")}
                                   </FieldError>

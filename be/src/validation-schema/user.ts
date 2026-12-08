@@ -7,7 +7,7 @@ export const getUserByIdSchema = new BaseRequestSchema({
   formSchema: z.object({}),
   headerSchema: z.object({}),
   paramSchema: z.object({
-    userId: z.string().uuid("Invalid user ID format"),
+    userId: z.uuid("Invalid user ID format"),
   }),
   querySchema: z.object({}),
 });
@@ -23,13 +23,12 @@ export const getUsersSchema = new BaseRequestSchema({
   querySchema: z.object({
     searchString: z.string().optional(),
     role: z.coerce.number().int().min(0).max(1).optional(),
-    pageIndex: z.coerce.number().int().min(0).default(0),
-    pageSize: z.coerce.number().int().min(1).max(100).default(10),
+    pageIndex: z.coerce.number().int().min(0).default(0).optional(),
+    pageSize: z.coerce.number().int().min(1).max(1000).default(1).optional(),
     sortBy: z.enum(["name", "email", "role"]).default("name"),
     sortDesc: z
       .string()
-      .optional()
-      .transform((val) => val === "true"),
+      .transform((val) => val === "true").optional(),
   }),
 });
 
@@ -44,8 +43,6 @@ export const updateProfileSchema = new BaseRequestSchema({
       .max(100, "Name must not exceed 100 characters")
       .optional(),
     image: z
-      .string()
-      .trim()
       .url("Must be a valid URL")
       .or(z.literal(""))
       .optional(),

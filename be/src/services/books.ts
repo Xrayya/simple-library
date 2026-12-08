@@ -16,7 +16,6 @@ import { db } from "../db/db";
 import { books, borrowings, type BookEntity } from "../db/schema";
 import { ConflictError, NotFoundError } from "../exceptions/base";
 import {
-  createBookSchema,
   type CreateBookInput,
   type GetBooksQuery,
   type UpdateBookInput,
@@ -125,19 +124,18 @@ export async function getBookById(id: string): Promise<BookEntity> {
 }
 
 export async function createBook(input: CreateBookInput): Promise<BookEntity> {
-  const data = createBookSchema.json.parse(input);
   const [created] = await db
     .insert(books)
     .values({
-      title: data.title,
-      publisher: data.publisher,
-      year: data.year,
-      edition: data.edition,
-      description: data.description,
-      categoryName: data.categoryName,
-      coverUrl: data.coverUrl || null,
-      totalCopies: data.totalCopies,
-      availableCopies: data.totalCopies,
+      title: input.title,
+      publisher: input.publisher,
+      year: input.year,
+      edition: input.edition,
+      description: input.description,
+      categoryName: input.categoryName,
+      coverUrl: input.coverUrl,
+      totalCopies: input.totalCopies,
+      availableCopies: input.totalCopies,
     })
     .returning();
 
@@ -169,25 +167,15 @@ export async function updateBook(
   const [updated] = await db
     .update(books)
     .set({
-      ...(input.title !== undefined ? { title: input.title } : {}),
-      ...(input.publisher !== undefined ? { publisher: input.publisher } : {}),
-      ...(input.year !== undefined ? { year: input.year } : {}),
-      ...(input.edition !== undefined ? { edition: input.edition } : {}),
-      ...(input.description !== undefined
-        ? { description: input.description }
-        : {}),
-      ...(input.categoryName !== undefined
-        ? { categoryName: input.categoryName }
-        : {}),
-      ...(input.coverUrl !== undefined
-        ? { coverUrl: input.coverUrl || null }
-        : {}),
-      ...(input.totalCopies !== undefined
-        ? { totalCopies: input.totalCopies }
-        : {}),
-      ...(newAvailable !== undefined
-        ? { availableCopies: newAvailable }
-        : {}),
+      title: input.title,
+      publisher: input.publisher,
+      year: input.year,
+      edition: input.edition,
+      description: input.description,
+      categoryName: input.categoryName,
+      coverUrl: input.coverUrl,
+      totalCopies: input.totalCopies,
+      availableCopies: newAvailable,
       updatedAt: new Date(),
     })
     .where(eq(books.id, id))
@@ -196,8 +184,16 @@ export async function updateBook(
   return updated;
 }
 
-export async function deleteBook(id: string): Promise<{ success: true }> {
-  await getBookById(id);
+export async function deleteBook(id: string): Promise<void> {
+  const [book] = await db
+    .select({ id: books.id })
+    .from(books)
+    .where(eq(books.id, id))
+    .limit(1);
+
+  if (!book) {
+    throw new NotFoundError(`Book with ID '${id}' not found`);
+  }
 
   const [activeBorrowing] = await db
     .select({ id: borrowings.id })
@@ -217,5 +213,4 @@ export async function deleteBook(id: string): Promise<{ success: true }> {
   }
 
   await db.delete(books).where(eq(books.id, id));
-  return { success: true };
 }

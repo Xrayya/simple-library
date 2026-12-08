@@ -62,7 +62,7 @@ const columns: Array<ColumnDef<typeof features, Book>> = [
     cell: (info) => (
       <BookCover
         title={info.row.original.title}
-        author={info.row.original.author}
+        author={info.row.original.publisher}
         category={info.row.original.categoryName}
         coverUrl={info.getValue() as string | undefined}
         size="md"
@@ -226,7 +226,7 @@ export function BookTable({
                         <div className="flex animate-in gap-8 duration-200 fade-in slide-in-from-top-2">
                           <BookCover
                             title={row.original.title}
-                            author={row.original.author}
+                            author={row.original.publisher}
                             category={row.original.categoryName}
                             coverUrl={row.original.coverUrl}
                             size="lg"

@@ -542,7 +542,7 @@ function RouteComponent() {
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
             <BookCover
               title={book.title}
-              author={book.author}
+              author={book.publisher}
               category={book.categoryName}
               coverUrl={book.coverUrl}
               size="lg"

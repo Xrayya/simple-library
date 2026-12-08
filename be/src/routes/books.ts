@@ -59,7 +59,8 @@ export const bookRoutes = new Hono()
     ...validateParamRequest(deleteBookSchema),
     async (c) => {
       const { bookId } = c.req.valid("param");
-      const result = await deleteBook(bookId);
-      return c.json(result);
+      await deleteBook(bookId);
+      c.status(204);
+      return c.body(null);
     },
   );

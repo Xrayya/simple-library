@@ -17,7 +17,7 @@ import { Input } from "#/components/ui/input.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { UserRole } from "#/data.ts";
+import { UserRole, type UserProfile } from "#/data.ts";
 import { backend } from "#/lib/backend.ts";
 import { currentUserProfileOptions } from "#/lib/query.ts";
 import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
@@ -72,13 +72,7 @@ function ProfilePage() {
 }
 
 interface ProfileContentProps {
-  profile: NonNullable<
-    ReturnType<typeof currentUserProfileOptions> extends {
-      queryFn: () => Promise<infer T>;
-    }
-      ? T
-      : never
-  >;
+  profile: UserProfile;
   queryClient: ReturnType<typeof useQueryClient>;
 }
 

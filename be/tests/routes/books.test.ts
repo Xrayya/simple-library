@@ -188,9 +188,7 @@ describe("Books Routes Integration", () => {
         headers: { cookie: adminCookie },
       });
 
-      expect(res.status).toBe(200);
-      const data = (await res.json()) as any;
-      expect(data.success).toBe(true);
+      expect(res.status).toBe(204);
     });
   });
 });

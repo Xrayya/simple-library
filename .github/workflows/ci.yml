@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  frontend:
+    name: Frontend (Format Check, Lint, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fe
+    env:
+      VITE_AUTH_BASE_URL: http://localhost:3000
+      VITE_AUTH_BASE_PATH: /api/auth
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check formatting
+        run: bun run check
+
+      - name: Lint frontend
+        run: bun run lint
+
+      - name: Build frontend
+        run: bun run build
+
+  backend:
+    name: Backend (Typecheck & Bun Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: be
+    services:
+      postgres:
+        image: postgres:13-alpine
+        env:
+          POSTGRES_USER: library_test
+          POSTGRES_PASSWORD: library_test_password
+          POSTGRES_DB: simple_library_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://library_test:library_test_password@localhost:5432/simple_library_test
+      DATABASE_TABLE_PREFIX: simple-library
+      AUTH_SECRET: ci-test-secret-key-min-8-chars
+      AUTH_GOOGLE_ID: ci-dummy-client.apps.googleusercontent.com
+      AUTH_GOOGLE_SECRET: ci-dummy-google-secret
+      AUTH_BASE_PATH: /api/auth
+      CLIENT_URL: http://localhost:3001
+      NODE_ENV: test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install backend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck backend
+        run: bunx tsc --noEmit
+
+      - name: Push Drizzle schema to test DB
+        run: bunx drizzle-kit push --force
+
+      - name: Run backend tests
+        run: bun test

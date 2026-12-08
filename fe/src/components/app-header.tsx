@@ -311,7 +311,7 @@ export function AppHeader() {
                 />
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+                  className="cursor-pointer text-destructive focus:bg-destructive/10"
                   onClick={() => signOut({ callbackUrl: loginRoute.to })}
                 >
                   <LogOut className="mr-2 size-4" />

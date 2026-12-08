@@ -33,10 +33,12 @@ import { Route as homeRoute } from "#/routes/index.tsx";
 import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
 import { Route as loginRoute } from "#/routes/login.tsx";
 
+const searchSchema = z.object({
+  role: z.string().optional()
+})
+
 export const Route = createFileRoute("/register")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    role: typeof search.role === "string" ? search.role : undefined,
-  }),
+  validateSearch: searchSchema,
   component: RouteComponent,
 });
 

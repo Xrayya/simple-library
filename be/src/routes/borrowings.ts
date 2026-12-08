@@ -28,6 +28,7 @@ import {
 } from "../validation-schema/borrowing";
 
 export const borrowingRoutes = new Hono()
+
   .post(
     "/",
     authGuard(),
@@ -41,6 +42,7 @@ export const borrowingRoutes = new Hono()
       return c.json(result, 201);
     },
   )
+
   .get(
     "/",
     adminGuard(),
@@ -51,6 +53,7 @@ export const borrowingRoutes = new Hono()
       return c.json(result);
     },
   )
+
   .get(
     "/my/:userId",
     authGuard(),
@@ -68,6 +71,7 @@ export const borrowingRoutes = new Hono()
       return c.json(result);
     },
   )
+
   .get(
     "/active/:userId",
     authGuard(),
@@ -84,6 +88,7 @@ export const borrowingRoutes = new Hono()
       return c.json(result);
     },
   )
+
   .patch(
     "/:borrowingId/status",
     adminGuard(),
@@ -95,6 +100,7 @@ export const borrowingRoutes = new Hono()
       return c.json(result);
     },
   )
+
   .post(
     "/:borrowingId/cancel",
     authGuard(),
@@ -110,6 +116,7 @@ export const borrowingRoutes = new Hono()
       return c.json(result);
     },
   )
+
   .post(
     "/:borrowingId/renew",
     authGuard(),

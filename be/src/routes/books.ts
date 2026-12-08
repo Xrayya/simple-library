@@ -22,11 +22,13 @@ import {
 } from "../services/books";
 
 export const bookRoutes = new Hono()
+
   .get("/", ...validateQueryRequest(getBooksSchema), async (c) => {
     const query = c.req.valid("query");
     const result = await getBooks(query);
     return c.json(result);
   })
+
   .post(
     "/",
     adminGuard(),
@@ -37,11 +39,13 @@ export const bookRoutes = new Hono()
       return c.json(book, 201);
     },
   )
+
   .get("/:bookId", ...validateParamRequest(getBookByIdSchema), async (c) => {
     const { bookId } = c.req.valid("param");
     const book = await getBookById(bookId);
     return c.json(book);
   })
+
   .put(
     "/:bookId",
     adminGuard(),
@@ -53,6 +57,7 @@ export const bookRoutes = new Hono()
       return c.json(book);
     },
   )
+
   .delete(
     "/:bookId",
     adminGuard(),

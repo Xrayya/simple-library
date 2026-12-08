@@ -5,6 +5,7 @@ import { registerSchema } from "../validation-schema/auth";
 import { registerUser } from "../services/auth";
 
 export const authRoute = new Hono()
+
   .post("/register", ...validateJsonRequest(registerSchema), async (c) => {
     const input = c.req.valid("json");
     const user = await registerUser(input);
@@ -16,4 +17,5 @@ export const authRoute = new Hono()
       201,
     );
   })
+
   .use(authHandler());

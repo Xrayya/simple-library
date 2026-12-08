@@ -20,15 +20,13 @@ import {
 } from "../validation-schema/user";
 
 export const userRoutes = new Hono()
-  .get(
-    "/me",
-    authGuard(),
-    async (c) => {
-      const user = c.get("currentUser");
-      const profile = await getUserProfile(user.id);
-      return c.json(profile);
-    },
-  )
+
+  .get("/me", authGuard(), async (c) => {
+    const user = c.get("currentUser");
+    const profile = await getUserProfile(user.id);
+    return c.json(profile);
+  })
+
   .patch(
     "/me",
     authGuard(),
@@ -40,6 +38,7 @@ export const userRoutes = new Hono()
       return c.json(updated);
     },
   )
+
   .get(
     "/",
     adminGuard(),
@@ -50,6 +49,7 @@ export const userRoutes = new Hono()
       return c.json(result);
     },
   )
+
   .get(
     "/:userId",
     adminGuard(),
@@ -60,6 +60,7 @@ export const userRoutes = new Hono()
       return c.json(user);
     },
   )
+
   .delete(
     "/:userId",
     adminGuard(),

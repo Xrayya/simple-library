@@ -34,12 +34,12 @@ export const createBookSchema = new BaseRequestSchema({
   jsonSchema: z.object({
     title: z.string().min(1, "Title is required"),
     publisher: z.string().min(1, "Publisher is required"),
-    year: z.coerce.number().int().min(1000).max(2100),
-    edition: z.coerce.number().int().min(1).default(1),
+    year: z.number().int().min(1000).max(2100),
+    edition: z.number().int().min(1).default(1).optional(),
     description: z.string().min(1, "Description is required"),
     categoryName: z.string().min(1, "Category is required"),
     coverUrl: z.url().or(z.literal("")).nullable().optional(),
-    totalCopies: z.coerce.number().int().min(1).default(1),
+    totalCopies: z.number().int().min(1).default(1).optional(),
   }),
   cookieSchema: z.object({}),
   formSchema: z.object({}),
@@ -92,5 +92,5 @@ export const deleteBookSchema = new BaseRequestSchema({
 });
 
 export type GetBooksQuery = z.infer<typeof getBooksSchema.query>;
-export type CreateBookInput = z.infer<typeof createBookSchema.json>;
+export type CreateBookInput = z.input<typeof createBookSchema.json>;
 export type UpdateBookInput = z.infer<typeof updateBookSchema.json>;

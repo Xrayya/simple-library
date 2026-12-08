@@ -276,7 +276,7 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as { message?: string })
+                                          : ((err as unknown as { message?: string })
                                               ?.message ?? String(err)),
                                       )
                                       .join(", ")}
@@ -324,7 +324,7 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as { message?: string })
+                                          : ((err as unknown as { message?: string })
                                               ?.message ?? String(err)),
                                       )
                                       .join(", ")}
@@ -370,7 +370,7 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as { message?: string })
+                                          : ((err as unknown as { message?: string })
                                               ?.message ?? String(err)),
                                       )
                                       .join(", ")}
@@ -421,7 +421,7 @@ function RouteComponent() {
                                       .map((err) =>
                                         typeof err === "string"
                                           ? err
-                                          : ((err as { message?: string })
+                                          : ((err as unknown as { message?: string })
                                               ?.message ?? String(err)),
                                       )
                                       .join(", ")}

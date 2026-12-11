@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, tsstart]
 
 jobs:
   frontend:
@@ -13,6 +13,36 @@ jobs:
     defaults:
       run:
         working-directory: fe
+    env:
+      VITE_AUTH_BASE_URL: http://localhost:3000
+      VITE_AUTH_BASE_PATH: /api/auth
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check formatting
+        run: bun run check
+
+      - name: Lint frontend
+        run: bun run lint
+
+      - name: Build frontend
+        run: bun run build
+
+  frontend-tsstart:
+    name: Frontend Tanstack Start (Format Check, Lint, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fe-tsstart
     env:
       VITE_AUTH_BASE_URL: http://localhost:3000
       VITE_AUTH_BASE_PATH: /api/auth

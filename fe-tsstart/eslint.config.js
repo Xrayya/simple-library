@@ -7,7 +7,7 @@ import { defineConfig } from "eslint/config";
 
 export default defineConfig([
   {
-    ignores: ["**/dist", "**/node_modules", "**/routeTree.gen.ts"],
+    ignores: ["**/.output", "**/node_modules", "**/routeTree.gen.ts"],
   },
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],

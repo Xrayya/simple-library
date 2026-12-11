@@ -10,33 +10,209 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as AuthTestRouteImport } from './routes/auth-test'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as AuthDashboardIndexRouteImport } from './routes/_auth/dashboard/index'
+import { Route as AuthDashboardAdminRouteImport } from './routes/_auth/dashboard/admin'
+import { Route as AuthDashboardAnalyticsRouteImport } from './routes/_auth/dashboard/analytics'
+import { Route as AuthDashboardBorrowingRouteImport } from './routes/_auth/dashboard/borrowing'
+import { Route as AuthDashboardProfileRouteImport } from './routes/_auth/dashboard/profile'
+import { Route as AuthDashboardAdminBorrowingsRouteImport } from './routes/_auth/dashboard/admin/borrowings'
+import { Route as AuthDashboardAdminBooksIndexRouteImport } from './routes/_auth/dashboard/admin/books/index'
+import { Route as AuthDashboardAdminBooksBookIdRouteImport } from './routes/_auth/dashboard/admin/books/$bookId'
+import { Route as AuthDashboardAdminUsersIndexRouteImport } from './routes/_auth/dashboard/admin/users/index'
+import { Route as AuthDashboardAdminUsersUserIdRouteImport } from './routes/_auth/dashboard/admin/users/$userId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthTestRoute = AuthTestRouteImport.update({
+  id: '/auth-test',
+  path: '/auth-test',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthDashboardIndexRoute = AuthDashboardIndexRouteImport.update({
+  id: '/dashboard/',
+  path: '/dashboard/',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDashboardAdminRoute = AuthDashboardAdminRouteImport.update({
+  id: '/dashboard/admin',
+  path: '/dashboard/admin',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDashboardAnalyticsRoute = AuthDashboardAnalyticsRouteImport.update({
+  id: '/dashboard/analytics',
+  path: '/dashboard/analytics',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDashboardBorrowingRoute = AuthDashboardBorrowingRouteImport.update({
+  id: '/dashboard/borrowing',
+  path: '/dashboard/borrowing',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDashboardProfileRoute = AuthDashboardProfileRouteImport.update({
+  id: '/dashboard/profile',
+  path: '/dashboard/profile',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthDashboardAdminBorrowingsRoute =
+  AuthDashboardAdminBorrowingsRouteImport.update({
+    id: '/borrowings',
+    path: '/borrowings',
+    getParentRoute: () => AuthDashboardAdminRoute,
+  } as any)
+const AuthDashboardAdminBooksIndexRoute =
+  AuthDashboardAdminBooksIndexRouteImport.update({
+    id: '/books/',
+    path: '/books/',
+    getParentRoute: () => AuthDashboardAdminRoute,
+  } as any)
+const AuthDashboardAdminBooksBookIdRoute =
+  AuthDashboardAdminBooksBookIdRouteImport.update({
+    id: '/books/$bookId',
+    path: '/books/$bookId',
+    getParentRoute: () => AuthDashboardAdminRoute,
+  } as any)
+const AuthDashboardAdminUsersIndexRoute =
+  AuthDashboardAdminUsersIndexRouteImport.update({
+    id: '/users/',
+    path: '/users/',
+    getParentRoute: () => AuthDashboardAdminRoute,
+  } as any)
+const AuthDashboardAdminUsersUserIdRoute =
+  AuthDashboardAdminUsersUserIdRouteImport.update({
+    id: '/users/$userId',
+    path: '/users/$userId',
+    getParentRoute: () => AuthDashboardAdminRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth-test': typeof AuthTestRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/dashboard/admin': typeof AuthDashboardAdminRouteWithChildren
+  '/dashboard/analytics': typeof AuthDashboardAnalyticsRoute
+  '/dashboard/borrowing': typeof AuthDashboardBorrowingRoute
+  '/dashboard/profile': typeof AuthDashboardProfileRoute
+  '/dashboard/': typeof AuthDashboardIndexRoute
+  '/dashboard/admin/borrowings': typeof AuthDashboardAdminBorrowingsRoute
+  '/dashboard/admin/books/$bookId': typeof AuthDashboardAdminBooksBookIdRoute
+  '/dashboard/admin/users/$userId': typeof AuthDashboardAdminUsersUserIdRoute
+  '/dashboard/admin/books/': typeof AuthDashboardAdminBooksIndexRoute
+  '/dashboard/admin/users/': typeof AuthDashboardAdminUsersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth-test': typeof AuthTestRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/dashboard/admin': typeof AuthDashboardAdminRouteWithChildren
+  '/dashboard/analytics': typeof AuthDashboardAnalyticsRoute
+  '/dashboard/borrowing': typeof AuthDashboardBorrowingRoute
+  '/dashboard/profile': typeof AuthDashboardProfileRoute
+  '/dashboard': typeof AuthDashboardIndexRoute
+  '/dashboard/admin/borrowings': typeof AuthDashboardAdminBorrowingsRoute
+  '/dashboard/admin/books/$bookId': typeof AuthDashboardAdminBooksBookIdRoute
+  '/dashboard/admin/users/$userId': typeof AuthDashboardAdminUsersUserIdRoute
+  '/dashboard/admin/books': typeof AuthDashboardAdminBooksIndexRoute
+  '/dashboard/admin/users': typeof AuthDashboardAdminUsersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_auth': typeof AuthRouteWithChildren
+  '/auth-test': typeof AuthTestRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/_auth/dashboard/admin': typeof AuthDashboardAdminRouteWithChildren
+  '/_auth/dashboard/analytics': typeof AuthDashboardAnalyticsRoute
+  '/_auth/dashboard/borrowing': typeof AuthDashboardBorrowingRoute
+  '/_auth/dashboard/profile': typeof AuthDashboardProfileRoute
+  '/_auth/dashboard/': typeof AuthDashboardIndexRoute
+  '/_auth/dashboard/admin/borrowings': typeof AuthDashboardAdminBorrowingsRoute
+  '/_auth/dashboard/admin/books/$bookId': typeof AuthDashboardAdminBooksBookIdRoute
+  '/_auth/dashboard/admin/users/$userId': typeof AuthDashboardAdminUsersUserIdRoute
+  '/_auth/dashboard/admin/books/': typeof AuthDashboardAdminBooksIndexRoute
+  '/_auth/dashboard/admin/users/': typeof AuthDashboardAdminUsersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth-test'
+    | '/login'
+    | '/register'
+    | '/dashboard/admin'
+    | '/dashboard/analytics'
+    | '/dashboard/borrowing'
+    | '/dashboard/profile'
+    | '/dashboard/'
+    | '/dashboard/admin/borrowings'
+    | '/dashboard/admin/books/$bookId'
+    | '/dashboard/admin/users/$userId'
+    | '/dashboard/admin/books/'
+    | '/dashboard/admin/users/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth-test'
+    | '/login'
+    | '/register'
+    | '/dashboard/admin'
+    | '/dashboard/analytics'
+    | '/dashboard/borrowing'
+    | '/dashboard/profile'
+    | '/dashboard'
+    | '/dashboard/admin/borrowings'
+    | '/dashboard/admin/books/$bookId'
+    | '/dashboard/admin/users/$userId'
+    | '/dashboard/admin/books'
+    | '/dashboard/admin/users'
+  id:
+    | '__root__'
+    | '/'
+    | '/_auth'
+    | '/auth-test'
+    | '/login'
+    | '/register'
+    | '/_auth/dashboard/admin'
+    | '/_auth/dashboard/analytics'
+    | '/_auth/dashboard/borrowing'
+    | '/_auth/dashboard/profile'
+    | '/_auth/dashboard/'
+    | '/_auth/dashboard/admin/borrowings'
+    | '/_auth/dashboard/admin/books/$bookId'
+    | '/_auth/dashboard/admin/users/$userId'
+    | '/_auth/dashboard/admin/books/'
+    | '/_auth/dashboard/admin/users/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRouteWithChildren
+  AuthTestRoute: typeof AuthTestRoute
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +224,150 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth-test': {
+      id: '/auth-test'
+      path: '/auth-test'
+      fullPath: '/auth-test'
+      preLoaderRoute: typeof AuthTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/dashboard/': {
+      id: '/_auth/dashboard/'
+      path: '/dashboard'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof AuthDashboardIndexRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/dashboard/admin': {
+      id: '/_auth/dashboard/admin'
+      path: '/dashboard/admin'
+      fullPath: '/dashboard/admin'
+      preLoaderRoute: typeof AuthDashboardAdminRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/dashboard/analytics': {
+      id: '/_auth/dashboard/analytics'
+      path: '/dashboard/analytics'
+      fullPath: '/dashboard/analytics'
+      preLoaderRoute: typeof AuthDashboardAnalyticsRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/dashboard/borrowing': {
+      id: '/_auth/dashboard/borrowing'
+      path: '/dashboard/borrowing'
+      fullPath: '/dashboard/borrowing'
+      preLoaderRoute: typeof AuthDashboardBorrowingRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/dashboard/profile': {
+      id: '/_auth/dashboard/profile'
+      path: '/dashboard/profile'
+      fullPath: '/dashboard/profile'
+      preLoaderRoute: typeof AuthDashboardProfileRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/dashboard/admin/borrowings': {
+      id: '/_auth/dashboard/admin/borrowings'
+      path: '/borrowings'
+      fullPath: '/dashboard/admin/borrowings'
+      preLoaderRoute: typeof AuthDashboardAdminBorrowingsRouteImport
+      parentRoute: typeof AuthDashboardAdminRoute
+    }
+    '/_auth/dashboard/admin/books/': {
+      id: '/_auth/dashboard/admin/books/'
+      path: '/books'
+      fullPath: '/dashboard/admin/books/'
+      preLoaderRoute: typeof AuthDashboardAdminBooksIndexRouteImport
+      parentRoute: typeof AuthDashboardAdminRoute
+    }
+    '/_auth/dashboard/admin/books/$bookId': {
+      id: '/_auth/dashboard/admin/books/$bookId'
+      path: '/books/$bookId'
+      fullPath: '/dashboard/admin/books/$bookId'
+      preLoaderRoute: typeof AuthDashboardAdminBooksBookIdRouteImport
+      parentRoute: typeof AuthDashboardAdminRoute
+    }
+    '/_auth/dashboard/admin/users/': {
+      id: '/_auth/dashboard/admin/users/'
+      path: '/users'
+      fullPath: '/dashboard/admin/users/'
+      preLoaderRoute: typeof AuthDashboardAdminUsersIndexRouteImport
+      parentRoute: typeof AuthDashboardAdminRoute
+    }
+    '/_auth/dashboard/admin/users/$userId': {
+      id: '/_auth/dashboard/admin/users/$userId'
+      path: '/users/$userId'
+      fullPath: '/dashboard/admin/users/$userId'
+      preLoaderRoute: typeof AuthDashboardAdminUsersUserIdRouteImport
+      parentRoute: typeof AuthDashboardAdminRoute
+    }
   }
 }
 
+interface AuthDashboardAdminRouteChildren {
+  AuthDashboardAdminBorrowingsRoute: typeof AuthDashboardAdminBorrowingsRoute
+  AuthDashboardAdminBooksBookIdRoute: typeof AuthDashboardAdminBooksBookIdRoute
+  AuthDashboardAdminUsersUserIdRoute: typeof AuthDashboardAdminUsersUserIdRoute
+  AuthDashboardAdminBooksIndexRoute: typeof AuthDashboardAdminBooksIndexRoute
+  AuthDashboardAdminUsersIndexRoute: typeof AuthDashboardAdminUsersIndexRoute
+}
+
+const AuthDashboardAdminRouteChildren: AuthDashboardAdminRouteChildren = {
+  AuthDashboardAdminBorrowingsRoute: AuthDashboardAdminBorrowingsRoute,
+  AuthDashboardAdminBooksBookIdRoute: AuthDashboardAdminBooksBookIdRoute,
+  AuthDashboardAdminUsersUserIdRoute: AuthDashboardAdminUsersUserIdRoute,
+  AuthDashboardAdminBooksIndexRoute: AuthDashboardAdminBooksIndexRoute,
+  AuthDashboardAdminUsersIndexRoute: AuthDashboardAdminUsersIndexRoute,
+}
+
+const AuthDashboardAdminRouteWithChildren =
+  AuthDashboardAdminRoute._addFileChildren(AuthDashboardAdminRouteChildren)
+
+interface AuthRouteChildren {
+  AuthDashboardAdminRoute: typeof AuthDashboardAdminRouteWithChildren
+  AuthDashboardAnalyticsRoute: typeof AuthDashboardAnalyticsRoute
+  AuthDashboardBorrowingRoute: typeof AuthDashboardBorrowingRoute
+  AuthDashboardProfileRoute: typeof AuthDashboardProfileRoute
+  AuthDashboardIndexRoute: typeof AuthDashboardIndexRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthDashboardAdminRoute: AuthDashboardAdminRouteWithChildren,
+  AuthDashboardAnalyticsRoute: AuthDashboardAnalyticsRoute,
+  AuthDashboardBorrowingRoute: AuthDashboardBorrowingRoute,
+  AuthDashboardProfileRoute: AuthDashboardProfileRoute,
+  AuthDashboardIndexRoute: AuthDashboardIndexRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRouteWithChildren,
+  AuthTestRoute: AuthTestRoute,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

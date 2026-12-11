@@ -4,7 +4,10 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import appCss from "../styles.css?url";
-import { ThemeProvider } from "#/components/theme-provider.tsx";
+import {
+  THEME_STORAGE_KEY,
+  ThemeProvider,
+} from "#/components/theme-provider.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "#/components/ui/toast.tsx";
 
@@ -15,6 +18,22 @@ authConfigManager.setConfig({
 });
 
 const queryClient = new QueryClient();
+
+// Synchronous script to read localStorage before first paint
+const themeScript = `
+  (function() {
+    try {
+      var storageKey = '${THEME_STORAGE_KEY}'; // match your ThemeProvider storageKey
+      var theme = localStorage.getItem(storageKey);
+      var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (theme === 'dark' || (!theme || theme === 'system') && systemDark) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    } catch (e) {}
+  })();
+`;
 
 export const Route = createRootRoute({
   head: () => ({
@@ -45,6 +64,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
         <ThemeProvider defaultTheme="system">

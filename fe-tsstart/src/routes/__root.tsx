@@ -1,23 +1,30 @@
-import { env } from "#/lib/env.ts";
-import { authConfigManager, SessionProvider } from "@hono/auth-js/react";
-import { TanStackDevtools } from "@tanstack/react-devtools";
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import appCss from "../styles.css?url";
 import {
   THEME_STORAGE_KEY,
   ThemeProvider,
 } from "#/components/theme-provider.tsx";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "#/components/ui/toast.tsx";
+import { env } from "#/lib/env.ts";
+import { authConfigManager, SessionProvider } from "@hono/auth-js/react";
+import { TanStackDevtools } from "@tanstack/react-devtools";
+import type { QueryClient } from "@tanstack/react-query";
+import {
+  createRootRouteWithContext,
+  HeadContent,
+  Scripts,
+} from "@tanstack/react-router";
+import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
+import appCss from "../styles.css?url";
+
+interface MyRouterContext {
+  queryClient: QueryClient;
+}
 
 authConfigManager.setConfig({
   baseUrl: env.VITE_AUTH_BASE_URL,
   basePath: env.VITE_AUTH_BASE_PATH,
   credentials: "include",
 });
-
-const queryClient = new QueryClient();
 
 // Synchronous script to read localStorage before first paint
 const themeScript = `
@@ -35,7 +42,7 @@ const themeScript = `
   })();
 `;
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({
     meta: [
       {
@@ -69,10 +76,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body>
         <ThemeProvider defaultTheme="system">
           <SessionProvider>
-            <QueryClientProvider client={queryClient}>
-              {children}
-              <Toaster />
-            </QueryClientProvider>
+            {children}
+            <Toaster />
           </SessionProvider>
           <TanStackDevtools
             config={{
@@ -83,6 +88,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                 name: "TanStack Router",
                 render: <TanStackRouterDevtoolsPanel />,
               },
+              TanStackQueryDevtools,
             ]}
           />
         </ThemeProvider>

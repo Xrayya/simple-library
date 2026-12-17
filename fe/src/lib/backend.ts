@@ -6,4 +6,3 @@ export const backend = hcWithType(env.VITE_AUTH_BASE_URL, {
     credentials: "include",
   },
 }).api;
-

@@ -9,7 +9,7 @@
         "@auth/drizzle-adapter": "^1.11.3",
         "@hono/auth-js": "^1.1.2",
         "drizzle-orm": "^0.45.4",
-        "hono": "^4.13.16",
+        "hono": "^5.0.3",
         "postgres": "^4.2.0",
         "zod": "^4.6.7",
       },
@@ -104,7 +104,7 @@
 
     "get-tsconfig": ["get-tsconfig@4.14.6", "", { "dependencies": { "resolve-pkg-maps": "^1.0.0" } }, "sha512-rAoS+bjL3OtXp9TsB5FQZc3qPh01/82Ymqn1/VQUvtp5f+rKIfxyKLm9ZcT5/lj5j1VAndqJUzMdxjjXe7GC+A=="],
 
-    "hono": ["hono@4.13.23", "", {}, "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="],
+    "hono": ["hono@5.0.3", "", {}, "sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw=="],
 
     "jose": ["jose@6.3.0", "", {}, "sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg=="],
 

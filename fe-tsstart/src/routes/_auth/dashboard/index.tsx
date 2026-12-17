@@ -99,9 +99,14 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/_auth/dashboard/")({
   validateSearch: searchSchema,
   loaderDeps: ({ search: bookFilter }) => ({ bookFilter }),
-  // loader: ({deps: {bookFilter}}) => {
-  //
-  // },
+  loader: async ({ deps: { bookFilter }, context }) => {
+    const bookData = await context.queryClient.query({
+      ...bookListOptions(bookFilter),
+      staleTime: "static",
+    });
+
+    return { bookData };
+  },
   component: RouteComponent,
 });
 
@@ -421,6 +426,10 @@ function AdminDashboardStatsSummary() {
 }
 
 function RouteComponent() {
+  const ddd = Route.useLoaderData();
+
+  console.log(ddd);
+
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const isAdmin =

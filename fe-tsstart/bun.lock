@@ -20,7 +20,6 @@
         "@tanstack/react-table": "^9.3.1",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
-        "hono": "^5.0.1",
         "lucide-react": "^1.89.0",
         "nitro": "3.0.260610-beta",
         "react": "^19.2.0",
@@ -729,7 +728,7 @@
 
     "has-flag": ["has-flag@4.0.0", "", {}, "sha512-EykJT/Q1KjTWctppgIAgfSO0tKVuZUjhgMr17kqTumMl6Afv3EISleU7qZUzoXDFTAHTDC4NOoG/ZxU3EvlMPQ=="],
 
-    "hono": ["hono@5.0.1", "", {}, "sha512-siurwv4W+0FS3eK2HSrvq01HB3HPC4dQCKtjiKVArZfCFgZldKjAqjrSJwjGTFY3oDjOrholT29hcV/VzMiiWw=="],
+    "hono": ["hono@4.13.16", "", {}, "sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A=="],
 
     "hookable": ["hookable@6.1.2", "", {}, "sha512-+abwxtiEA52GCVIsQqut3S/uKTbUwYIp4Pe/vv+6py5XiXBCqMZHg6pA6Y5qhgLSEys0/cYuPbO0z1QFj5ZCmg=="],
 

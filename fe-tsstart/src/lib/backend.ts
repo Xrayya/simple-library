@@ -1,8 +1,7 @@
-import { hc } from "hono/client";
-import type { AppType } from "#backend/index.ts";
+import { hcWithType } from "#backend/client.ts";
 import { env } from "./env.ts";
 
-export const backend = hc<AppType>(env.VITE_AUTH_BASE_URL, {
+export const backend = hcWithType(env.VITE_AUTH_BASE_URL, {
   init: {
     credentials: "include",
   },

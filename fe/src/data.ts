@@ -21,10 +21,8 @@ export type BookFilter = {
   minYear?: number;
   maxYear?: number;
   availableOnly?: boolean;
-  pageIndex?: number;
-  pageSize?: number;
-  sortBy?: string;
-  sortDesc?: boolean;
+  pagination?: PaginationState;
+  sorting?: SortingState;
 };
 
 // INFO: [Legacy Sandbox / Blueprint] In-memory mock data.

@@ -72,8 +72,36 @@ import {
   X,
 } from "lucide-react";
 import { useDeferredValue, useState } from "react";
+import { z } from "zod";
+
+const booleanQueryParam = z
+  .union([
+    z.boolean(),
+    z.enum(["true", "false"]).transform((v) => v === "true"),
+  ])
+  .optional();
+
+const searchSchema = z.object({
+  id: z.string().optional(),
+  searchString: z.string().optional(),
+  title: z.string().min(1).max(500).optional(),
+  categoryName: z.string().optional(),
+  publisher: z.string().optional(),
+  minYear: z.coerce.number().optional(),
+  maxYear: z.coerce.number().optional(),
+  availableOnly: booleanQueryParam,
+  pageIndex: z.coerce.number().min(0).optional(),
+  pageSize: z.coerce.number().min(1).optional(),
+  sortBy: z.string().optional(),
+  sortDesc: booleanQueryParam,
+});
 
 export const Route = createFileRoute("/_auth/dashboard/")({
+  validateSearch: searchSchema,
+  loaderDeps: ({ search: bookFilter }) => ({ bookFilter }),
+  // loader: ({deps: {bookFilter}}) => {
+  //
+  // },
   component: RouteComponent,
 });
 
@@ -103,8 +131,8 @@ function ActionCell({
         const err = (await res
           .json()
           .catch(() => ({ message: "Failed to borrow book" }))) as {
-          message?: string;
-        };
+            message?: string;
+          };
         throw new Error(err.message || "Failed to borrow book");
       }
       return res.json();
@@ -522,9 +550,8 @@ function RouteComponent() {
                       </Badge>
                     )}
                     <ChevronDown
-                      className={`size-3.5 transition-transform duration-200 ${
-                        isAdvancedOpen ? "rotate-180" : ""
-                      }`}
+                      className={`size-3.5 transition-transform duration-200 ${isAdvancedOpen ? "rotate-180" : ""
+                        }`}
                     />
                   </Button>
                 }

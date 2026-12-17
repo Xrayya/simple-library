@@ -300,8 +300,9 @@ function RouteComponent() {
   const { data, isPending, isFetching, isPlaceholderData, error } = useQuery(
     bookListOptions({
       searchString: deferredFilter,
-      pagination,
-      sorting,
+      ...pagination,
+      sortBy: sorting[0].id,
+      sortDesc: sorting[0].desc,
     }),
   );
 

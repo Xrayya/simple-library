@@ -443,8 +443,9 @@ function RouteComponent() {
     bookListOptions({
       searchString: deferredFilter,
       ...advancedFilters,
-      pagination,
-      sorting,
+      ...pagination,
+      sortBy: sorting[0].id,
+      sortDesc: sorting[0].desc,
     }),
   );
 

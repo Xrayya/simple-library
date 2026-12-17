@@ -63,15 +63,14 @@ export function userBorrowedBookListOptions(
       books: BorrowedBook[];
       totalBookCount: number;
     }> => {
-      const sorting = filter?.sorting?.[0];
       const res = await backend.borrowings.my[":userId"].$get({
         param: { userId },
         query: {
           searchString: filter?.searchString || undefined,
-          pageIndex: filter?.pagination?.pageIndex,
-          pageSize: filter?.pagination?.pageSize,
-          sortBy: sorting?.id,
-          sortDesc: sorting !== undefined ? sorting.desc : undefined,
+          pageIndex: filter?.pageIndex,
+          pageSize: filter?.pageSize,
+          sortBy: filter?.sortBy,
+          sortDesc: filter?.sortDesc,
         },
       });
 

@@ -444,8 +444,8 @@ function RouteComponent() {
       searchString: deferredFilter,
       ...advancedFilters,
       ...pagination,
-      sortBy: sorting[0].id,
-      sortDesc: sorting[0].desc,
+      sortBy: sorting[0]?.id || undefined,
+      sortDesc: sorting[0]?.desc || undefined,
     }),
   );
 

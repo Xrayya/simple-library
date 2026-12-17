@@ -162,8 +162,9 @@ function RouteComponent() {
   const { data, isPending, isFetching, isPlaceholderData, error } = useQuery({
     ...userBorrowedBookListOptions(userId ?? "", {
       searchString: deferredFilter,
-      pagination,
-      sorting,
+      ...pagination,
+      sortBy: sorting[0]?.id || undefined,
+      sortDesc: sorting[0]?.desc || undefined,
     }),
     enabled: Boolean(userId),
   });

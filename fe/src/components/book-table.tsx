@@ -138,14 +138,8 @@ export function BookTable({
       data: books || [],
       rowCount: totalBookCount,
       state: { sorting, globalFilter, pagination },
-      onSortingChange: (updater) => {
-        onSortingChange(updater);
-        onPaginationChange((previous) => ({ ...previous, pageIndex: 0 }));
-      },
-      onGlobalFilterChange: (updater) => {
-        onGlobalFilterChange(updater);
-        onPaginationChange((previous) => ({ ...previous, pageIndex: 0 }));
-      },
+      onSortingChange,
+      onGlobalFilterChange,
       onPaginationChange,
       manualFiltering: true,
       manualSorting: true,

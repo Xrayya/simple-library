@@ -28,7 +28,6 @@ import {
 } from "#/components/ui/collapsible.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Label } from "#/components/ui/label.tsx";
-import { Skeleton } from "#/components/ui/skeleton.tsx";
 import {
   Select,
   SelectContent,
@@ -36,14 +35,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
-import { Progress } from "@/components/ui/progress.tsx";
-import { Route as analyticsRoute } from "#/routes/_auth/dashboard/analytics.tsx";
 import {
   bookCategories,
   BorrowingStatus,
   UserRole,
   type Book,
-  type BookFilter,
   type Borrowing,
 } from "#/data.ts";
 import { backend } from "#/lib/backend.ts";
@@ -53,11 +49,17 @@ import {
   patronStatsQueryOptions,
   userActiveBorrowingsOptions,
 } from "#/lib/query.ts";
+import { Route as analyticsRoute } from "#/routes/_auth/dashboard/analytics.tsx";
+import { Progress } from "@/components/ui/progress.tsx";
 import { useSession } from "@hono/auth-js/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { type PaginationState, type SortingState } from "@tanstack/react-table";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  type OnChangeFn,
+  type PaginationState,
+  type SortingState,
+} from "@tanstack/react-table";
 import {
   ArrowRight,
   BookOpen,
@@ -71,7 +73,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { z } from "zod";
 
 const booleanQueryParam = z
@@ -136,8 +138,8 @@ function ActionCell({
         const err = (await res
           .json()
           .catch(() => ({ message: "Failed to borrow book" }))) as {
-          message?: string;
-        };
+            message?: string;
+          };
         throw new Error(err.message || "Failed to borrow book");
       }
       return res.json();
@@ -426,95 +428,97 @@ function AdminDashboardStatsSummary() {
 }
 
 function RouteComponent() {
-  const ddd = Route.useLoaderData();
+  const { searchString, pageIndex, pageSize, sortBy, sortDesc } =
+    Route.useSearch();
+  const { bookData: data } = Route.useLoaderData();
 
-  console.log(ddd);
+  const navigate = useNavigate({ from: Route.fullPath });
 
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const isAdmin =
     (session?.user as { role?: number } | undefined)?.role === UserRole.Admin;
-  const [globalFilter, setGlobalFilter] = useState("");
-  const deferredFilter = useDeferredValue(globalFilter);
+
+  const handleGlobalFilterChange: OnChangeFn<string> = (updater) => {
+    const nextGlobalFilter =
+      typeof updater === "function" ? updater(searchString ?? "") : updater;
+
+    navigate({
+      replace: true,
+      search: (prev) => ({
+        ...prev,
+        searchString: nextGlobalFilter,
+        pageIndex: 0,
+      }),
+    });
+  };
+
+  const handlePaginationChange: OnChangeFn<PaginationState> = (updater) => {
+    const nextPagination =
+      typeof updater === "function"
+        ? updater({ pageIndex: pageIndex ?? 0, pageSize: pageSize ?? 5 })
+        : updater;
+
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        pageIndex: nextPagination.pageIndex,
+        pageSize: nextPagination.pageSize,
+      }),
+    });
+  };
+
+  const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
+    const nextSorting =
+      typeof updater === "function"
+        ? updater(sortBy ? [{ id: sortBy, desc: sortDesc ?? false }] : [])
+        : updater;
+    const nextSort = nextSorting[0];
+
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        pageIndex: 0,
+        sortBy: nextSort ? (nextSort.id as typeof sortBy) : undefined,
+        sortOrder: nextSort ? (nextSort.desc ? "desc" : "asc") : undefined,
+      }),
+    });
+  };
+
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
-
-  type AdvancedCriteria = Omit<
-    BookFilter,
-    "searchString" | "pagination" | "sorting"
-  >;
-  const [advancedFilters, setAdvancedFilters] = useState<AdvancedCriteria>({});
-
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 5,
-  });
-  const [sorting, setSorting] = useState<SortingState>([]);
 
   const form = useForm({
     defaultValues: defaultFormValues,
     onSubmit: async ({ value }) => {
-      setAdvancedFilters({
-        title: value.title.trim() || undefined,
-        categoryName:
-          value.categoryName === "all" ? undefined : value.categoryName,
-        publisher: value.publisher.trim() || undefined,
-        minYear: value.minYear ? Number(value.minYear) : undefined,
-        maxYear: value.maxYear ? Number(value.maxYear) : undefined,
-        availableOnly: value.availableOnly || undefined,
+      navigate({
+        search: (prev) => ({
+          ...prev,
+          title: value.title.trim() || undefined,
+          categoryName:
+            value.categoryName === "all" ? undefined : value.categoryName,
+          publisher: value.publisher.trim() || undefined,
+          minYear: value.minYear ? Number(value.minYear) : undefined,
+          maxYear: value.maxYear ? Number(value.maxYear) : undefined,
+          availableOnly: value.availableOnly || undefined,
+          pageIndex: 0,
+        }),
       });
-      setPagination((prev) => ({ ...prev, pageIndex: 0 }));
     },
   });
 
   const handleReset = () => {
     form.reset();
-    setAdvancedFilters({});
-    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+    navigate({
+      search: () => ({
+        pageIndex: 0,
+      }),
+    });
   };
-
-  const activeFilterCount = Object.values(advancedFilters).filter(
-    (v) => v !== undefined && v !== "",
-  ).length;
-
-  const { data, isPending, isFetching, isPlaceholderData, error } = useQuery(
-    bookListOptions({
-      searchString: deferredFilter,
-      ...advancedFilters,
-      ...pagination,
-      sortBy: sorting[0]?.id || undefined,
-      sortDesc: sorting[0]?.desc || undefined,
-    }),
-  );
 
   const { data: activeBorrowings } = useQuery({
     ...userActiveBorrowingsOptions(userId ?? ""),
     enabled: Boolean(userId),
   });
-
-  // Initial loading only
-  if (isPending && !data) {
-    return (
-      <div className="flex flex-col gap-6 p-8">
-        <div className="space-y-2">
-          <Skeleton className="h-6 w-32" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-9 w-80" />
-          <Skeleton className="h-9 w-36" />
-        </div>
-        <Skeleton className="h-80 w-full rounded-md" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-8 text-destructive">
-        Error occurred loading books...
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-8 p-8">
@@ -531,10 +535,9 @@ function RouteComponent() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <Input
-              value={globalFilter ?? ""}
+              value={searchString ?? ""}
               onChange={(e) => {
-                setGlobalFilter(e.target.value);
-                setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+                handleGlobalFilterChange(e.target.value);
               }}
               placeholder="Search books by title or description..."
               className="max-w-sm"
@@ -550,35 +553,24 @@ function RouteComponent() {
                   <Button variant="outline" className="flex items-center gap-2">
                     <SlidersHorizontal className="size-4" />
                     <span>Advanced Search</span>
-                    {activeFilterCount > 0 && (
-                      <Badge
-                        variant="secondary"
-                        className="px-1.5 py-0 text-xs"
-                      >
-                        {activeFilterCount}
-                      </Badge>
-                    )}
                     <ChevronDown
-                      className={`size-3.5 transition-transform duration-200 ${
-                        isAdvancedOpen ? "rotate-180" : ""
-                      }`}
+                      className={`size-3.5 transition-transform duration-200 ${isAdvancedOpen ? "rotate-180" : ""
+                        }`}
                     />
                   </Button>
                 }
               />
             </Collapsible>
 
-            {activeFilterCount > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleReset}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-3.5" />
-                Clear advanced filters
-              </Button>
-            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleReset}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+              Clear advanced filters
+            </Button>
           </div>
 
           <Collapsible open={isAdvancedOpen} onOpenChange={setIsAdvancedOpen}>
@@ -756,23 +748,21 @@ function RouteComponent() {
 
           <div
             className={
-              isFetching || isPlaceholderData
-                ? "opacity-60 transition-opacity"
-                : "transition-opacity"
+              "transition-opacity"
             }
           >
             <BookTable
               books={data?.books}
               totalBookCount={data?.totalBookCount}
-              globalFilter={globalFilter}
-              onGlobalFilterChange={(updater) => {
-                setGlobalFilter(updater);
-                setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+              globalFilter={searchString ?? ""}
+              onGlobalFilterChange={handleGlobalFilterChange}
+              pagination={{
+                pageIndex: pageIndex ?? 0,
+                pageSize: pageSize ?? 5,
               }}
-              pagination={pagination}
-              onPaginationChange={setPagination}
-              sorting={sorting}
-              onSortingChange={setSorting}
+              onPaginationChange={handlePaginationChange}
+              sorting={sortBy ? [{ id: sortBy, desc: sortDesc ?? false }] : []}
+              onSortingChange={handleSortingChange}
               additionalColumn={[
                 {
                   id: "actions",

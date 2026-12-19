@@ -120,8 +120,8 @@ function ActionCell({
         const err = (await res
           .json()
           .catch(() => ({ message: "Failed to borrow book" }))) as {
-            message?: string;
-          };
+          message?: string;
+        };
         throw new Error(err.message || "Failed to borrow book");
       }
       return res.json();
@@ -538,8 +538,9 @@ function RouteComponent() {
                     <SlidersHorizontal className="size-4" />
                     <span>Advanced Search</span>
                     <ChevronDown
-                      className={`size-3.5 transition-transform duration-200 ${isAdvancedOpen ? "rotate-180" : ""
-                        }`}
+                      className={`size-3.5 transition-transform duration-200 ${
+                        isAdvancedOpen ? "rotate-180" : ""
+                      }`}
                     />
                   </Button>
                 }

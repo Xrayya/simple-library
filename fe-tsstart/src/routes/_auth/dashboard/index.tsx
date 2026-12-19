@@ -52,7 +52,6 @@ import {
 import { bookSearchSchema } from "#/lib/schema.ts";
 import { Route as analyticsRoute } from "#/routes/_auth/dashboard/analytics.tsx";
 import { Progress } from "@/components/ui/progress.tsx";
-import { useSession } from "@hono/auth-js/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -90,7 +89,7 @@ export const Route = createFileRoute("/_auth/dashboard/")({
       staleTime: "static",
     });
 
-    return { bookData };
+    return { bookData, session: context.session };
   },
   component: RouteComponent,
 });
@@ -413,18 +412,16 @@ function AdminDashboardStatsSummary() {
 function RouteComponent() {
   const { searchString, pageIndex, pageSize, sortBy, sortDesc } =
     Route.useSearch();
-  const { bookData: data } = Route.useLoaderData();
+  const { bookData: data, session } = Route.useLoaderData();
+
+  const userId = session.user.id;
+  const isAdmin = session.user.role === UserRole.Admin;
+
+  const navigate = useNavigate({ from: Route.fullPath });
 
   const isFetching = useRouterState({
     select: (s) => s.isLoading && s.location.pathname == Route.path,
   });
-
-  const navigate = useNavigate({ from: Route.fullPath });
-
-  const { data: session } = useSession();
-  const userId = session?.user?.id;
-  const isAdmin =
-    (session?.user as { role?: number } | undefined)?.role === UserRole.Admin;
 
   const handleGlobalFilterChange: OnChangeFn<string> = (updater) => {
     const nextGlobalFilter =

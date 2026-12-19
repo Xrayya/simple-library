@@ -54,7 +54,12 @@ import { Progress } from "@/components/ui/progress.tsx";
 import { useSession } from "@hono/auth-js/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import {
   type OnChangeFn,
   type PaginationState,
@@ -432,6 +437,10 @@ function RouteComponent() {
     Route.useSearch();
   const { bookData: data } = Route.useLoaderData();
 
+  const isFetching = useRouterState({
+    select: (s) => s.isLoading && s.location.pathname == Route.path,
+  });
+
   const navigate = useNavigate({ from: Route.fullPath });
 
   const { data: session } = useSession();
@@ -748,7 +757,9 @@ function RouteComponent() {
 
           <div
             className={
-              "transition-opacity"
+              isFetching
+                ? "transition-60 transition-opacity"
+                : "transition-opacity"
             }
           >
             <BookTable

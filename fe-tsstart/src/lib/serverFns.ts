@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { env } from "./env";
-import type { Session } from "nitro/h3";
+import type { Session } from "@auth/core/types";
 
 export const fetchSession = createServerFn({ method: "GET" }).handler(
   async () => {

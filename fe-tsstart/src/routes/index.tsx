@@ -1,10 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { signOut, useSession } from "@hono/auth-js/react";
-import { Route as loginRoute } from "#/routes/login.tsx";
-import { Route as registerRoute } from "#/routes/register.tsx";
-import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
-import { Button } from "#/components/ui/button.tsx";
+import { ThemeToggle } from "#/components/theme-toggle.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
+import { Button } from "#/components/ui/button.tsx";
 import {
   Card,
   CardContent,
@@ -12,13 +8,17 @@ import {
   CardHeader,
   CardTitle,
 } from "#/components/ui/card.tsx";
-import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { ThemeToggle } from "#/components/theme-toggle.tsx";
 import { UserRole } from "#/data.ts";
+import { fetchSession } from "#/lib/serverFns.ts";
+import { Route as dashboardRoute } from "#/routes/_auth/dashboard/index.tsx";
+import { Route as loginRoute } from "#/routes/login.tsx";
+import { Route as registerRoute } from "#/routes/register.tsx";
+import { signOut } from "@hono/auth-js/react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
-  BookOpen,
   BookmarkCheck,
+  BookOpen,
   Calendar,
   CheckCircle2,
   Clock,
@@ -32,15 +32,17 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  loader: async () => {
+    return await fetchSession();
+  },
   component: LandingPageComponent,
 });
 
 function LandingPageComponent() {
-  const { data: session, status } = useSession();
-  const isAuthenticated = status === "authenticated" && Boolean(session);
-  const isLoading = status === "loading";
-  const isAdmin =
-    (session?.user as { role?: number } | undefined)?.role === UserRole.Admin;
+  const { session } = Route.useLoaderData();
+
+  const isAuthenticated = session !== null;
+  const isAdmin = session?.user?.role === UserRole.Admin;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -80,9 +82,7 @@ function LandingPageComponent() {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            {isLoading ? (
-              <Skeleton className="h-9 w-28 rounded-md" />
-            ) : isAuthenticated ? (
+            {isAuthenticated ? (
               <Link to={dashboardRoute.to}>
                 <Button size="sm" className="gap-2 shadow-xs">
                   Open Dashboard
@@ -136,9 +136,7 @@ function LandingPageComponent() {
 
             {/* Dynamic Hero CTA */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              {isLoading ? (
-                <Skeleton className="h-11 w-44 rounded-md" />
-              ) : isAuthenticated ? (
+              {isAuthenticated ? (
                 <Link to={dashboardRoute.to}>
                   <Button size="lg" className="h-11 gap-2 px-6 shadow-sm">
                     Enter Library Dashboard
@@ -538,9 +536,7 @@ function LandingPageComponent() {
               from any device.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              {isLoading ? (
-                <Skeleton className="h-10 w-36 rounded-md" />
-              ) : isAuthenticated ? (
+              {isAuthenticated ? (
                 <Link to={dashboardRoute.to}>
                   <Button size="lg" className="gap-2 shadow-xs">
                     Go to Your Dashboard

@@ -1,39 +1,33 @@
 import { AppHeader } from "#/components/app-header.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { useSession } from "@hono/auth-js/react";
-import { useEffect } from "react";
+import { fetchSession } from "#/lib/serverFns.ts";
 import { Route as loginRoute } from "#/routes/login.tsx";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_auth")({
+  beforeLoad: async () => {
+    const { session } = await fetchSession();
+
+    if (session === null) {
+      throw redirect({ to: loginRoute.to, replace: true });
+    }
+  },
+  pendingComponent: LoadingComponent,
   component: RouteComponent,
 });
 
-function RouteComponent() {
-  const { data: session, status } = useSession();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      navigate({ to: loginRoute.to, replace: true });
-    }
-  }, [status, navigate]);
-
-  if (status === "loading") {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Skeleton className="h-10 w-10 rounded-full" />
-          <Skeleton className="h-4 w-32" />
-        </div>
+function LoadingComponent() {
+  return (
+    <div className="flex h-screen w-screen items-center justify-center">
+      <div className="flex flex-col items-center gap-3">
+        <Skeleton className="h-10 w-10 rounded-full" />
+        <Skeleton className="h-4 w-32" />
       </div>
-    );
-  }
+    </div>
+  );
+}
 
-  if (!session) {
-    return null;
-  }
-
+function RouteComponent() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <AppHeader />

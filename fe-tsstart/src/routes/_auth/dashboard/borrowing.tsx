@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_auth/dashboard/borrowing")({
       staleTime: "static",
     });
 
-    return { bookData, session: context.session };
+    return { bookData };
   },
   component: RouteComponent,
 });

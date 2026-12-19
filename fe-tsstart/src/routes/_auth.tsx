@@ -11,6 +11,8 @@ export const Route = createFileRoute("/_auth")({
     if (session === null) {
       throw redirect({ to: loginRoute.to, replace: true });
     }
+
+    return { session };
   },
   pendingComponent: LoadingComponent,
   component: RouteComponent,

@@ -1,6 +1,5 @@
 import { BookTable } from "#/components/book-table.tsx";
 import { Button, buttonVariants } from "#/components/ui/button.tsx";
-import { cn } from "#/lib/utils.ts";
 import {
   Dialog,
   DialogContent,
@@ -18,20 +17,40 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
-import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Textarea } from "#/components/ui/textarea.tsx";
 import { bookCategories, type NewBookInput } from "#/data.ts";
 import { backend } from "#/lib/backend.ts";
 import { bookListOptions } from "#/lib/query.ts";
-import { useForm } from "@tanstack/react-form";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { type PaginationState, type SortingState } from "@tanstack/react-table";
-import { ArrowRight, Plus } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { bookSearchSchema } from "#/lib/schema.ts";
+import { cn } from "#/lib/utils.ts";
 import { Route as adminBookDetailRoute } from "#/routes/_auth/dashboard/admin/books/$bookId.tsx";
+import { useForm } from "@tanstack/react-form";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  createFileRoute,
+  Link,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
+import {
+  type OnChangeFn,
+  type PaginationState,
+  type SortingState,
+} from "@tanstack/react-table";
+import { ArrowRight, Plus } from "lucide-react";
+import { useState } from "react";
 
 export const Route = createFileRoute("/_auth/dashboard/admin/books/")({
+  validateSearch: bookSearchSchema,
+  loaderDeps: ({ search: bookFilter }) => ({ bookFilter }),
+  loader: async ({ deps: { bookFilter }, context }) => {
+    const bookData = await context.queryClient.query({
+      ...bookListOptions(bookFilter),
+      staleTime: "static",
+    });
+
+    return { bookData };
+  },
   component: RouteComponent,
 });
 
@@ -288,43 +307,63 @@ function AddBookDialog({
 }
 
 function RouteComponent() {
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [globalFilter, setGlobalFilter] = useState("");
-  const deferredFilter = useDeferredValue(globalFilter);
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
+  const { searchString, pageIndex, pageSize, sortBy, sortDesc } =
+    Route.useSearch();
+  const { bookData: data } = Route.useLoaderData();
+
+  const navigate = useNavigate({ from: Route.fullPath });
+
+  const isFetching = useRouterState({
+    select: (s) => s.isLoading && s.location.pathname == Route.path,
   });
-  const [sorting, setSorting] = useState<SortingState>([]);
 
-  const { data, isPending, isFetching, isPlaceholderData, error } = useQuery(
-    bookListOptions({
-      searchString: deferredFilter,
-      ...pagination,
-      sortBy: sorting[0]?.id || undefined,
-      sortDesc: sorting[0]?.desc || undefined,
-    }),
-  );
+  const handleGlobalFilterChange: OnChangeFn<string> = (updater) => {
+    const nextGlobalFilter =
+      typeof updater === "function" ? updater(searchString ?? "") : updater;
 
-  if (isPending && !data) {
-    return (
-      <div className="flex flex-col gap-6 p-8">
-        <div className="space-y-2">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-4 w-80" />
-        </div>
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-9 w-72" />
-          <Skeleton className="h-9 w-32" />
-        </div>
-        <Skeleton className="h-96 w-full rounded-md" />
-      </div>
-    );
-  }
+    navigate({
+      replace: true,
+      search: (prev) => ({
+        ...prev,
+        searchString: nextGlobalFilter,
+        pageIndex: 0,
+      }),
+    });
+  };
 
-  if (error) {
-    return <div className="p-8 text-destructive">Error loading books.</div>;
-  }
+  const handlePaginationChange: OnChangeFn<PaginationState> = (updater) => {
+    const nextPagination =
+      typeof updater === "function"
+        ? updater({ pageIndex: pageIndex ?? 0, pageSize: pageSize ?? 5 })
+        : updater;
+
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        pageIndex: nextPagination.pageIndex,
+        pageSize: nextPagination.pageSize,
+      }),
+    });
+  };
+
+  const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
+    const nextSorting =
+      typeof updater === "function"
+        ? updater(sortBy ? [{ id: sortBy, desc: sortDesc ?? false }] : [])
+        : updater;
+    const nextSort = nextSorting[0];
+
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        pageIndex: 0,
+        sortBy: nextSort ? (nextSort.id as typeof sortBy) : undefined,
+        sortOrder: nextSort ? (nextSort.desc ? "desc" : "asc") : undefined,
+      }),
+    });
+  };
+
+  const [isAddOpen, setIsAddOpen] = useState(false);
 
   return (
     <div className="flex flex-col gap-10 p-8">
@@ -350,10 +389,9 @@ function RouteComponent() {
 
         <div className="space-y-4">
           <Input
-            value={globalFilter}
+            value={searchString ?? ""}
             onChange={(e) => {
-              setGlobalFilter(e.target.value);
-              setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+              handleGlobalFilterChange(e.target.value);
             }}
             placeholder="Search books by title, publisher, or category..."
             className="max-w-sm"
@@ -361,7 +399,7 @@ function RouteComponent() {
 
           <div
             className={
-              isFetching || isPlaceholderData
+              isFetching
                 ? "opacity-60 transition-opacity"
                 : "transition-opacity"
             }
@@ -369,15 +407,15 @@ function RouteComponent() {
             <BookTable
               books={data?.books}
               totalBookCount={data?.totalBookCount}
-              globalFilter={globalFilter}
-              onGlobalFilterChange={(updater) => {
-                setGlobalFilter(updater);
-                setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+              globalFilter={searchString ?? ""}
+              onGlobalFilterChange={handleGlobalFilterChange}
+              pagination={{
+                pageIndex: pageIndex ?? 0,
+                pageSize: pageSize ?? 5,
               }}
-              pagination={pagination}
-              onPaginationChange={setPagination}
-              sorting={sorting}
-              onSortingChange={setSorting}
+              onPaginationChange={handlePaginationChange}
+              sorting={sortBy ? [{ id: sortBy, desc: sortDesc ?? false }] : []}
+              onSortingChange={handleSortingChange}
               additionalColumn={[
                 {
                   id: "actions",
